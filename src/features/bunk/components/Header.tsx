@@ -135,21 +135,6 @@ export function Header() {
               </Select>
             )}
 
-            {(role === "student" || role === "visitor") && (
-              <Select
-                value={selectedCanteenId}
-                onValueChange={setSelectedCanteenId}
-              >
-                <SelectTrigger className="h-9 w-[130px] sm:w-[160px] rounded-full border-border/70 bg-card text-xs font-semibold shadow-xs">
-                  <Store className="mr-1.5 size-3.5 text-muted-foreground" />
-                  <SelectValue placeholder="Canteen" />
-                </SelectTrigger>
-                <SelectContent align="end" className="rounded-2xl">
-                  {canteens
-                    .filter((c) => !selectedUniversityId || c.universityId === selectedUniversityId)
-                    .map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
-                        {c.name}
             {/* Student Scoped Campus & Canteen Selectors */}
             {role === "student" && (
               <>
@@ -226,8 +211,6 @@ export function Header() {
                         {u.name}
                       </SelectItem>
                     ))}
-                </SelectContent>
-              </Select>
                   </SelectContent>
                 </Select>
 

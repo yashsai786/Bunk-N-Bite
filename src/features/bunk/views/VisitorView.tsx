@@ -94,22 +94,6 @@ export function VisitorView() {
       {/* 1. VISITOR MENU TAB */}
       {(activeTab === "Menu" || activeTab === "Cart") && (
         <div className="space-y-4">
-          {/* Fast QR Established Context Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="grid size-10 place-items-center rounded-lg bg-muted text-foreground shrink-0 border border-border/80">
-                <QrCode className="size-5" />
-              </div>
-              <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-success uppercase tracking-wider">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  QR Scan Verified
-                </span>
-                <h2 className="text-sm font-bold text-foreground sm:text-base">
-                  {activeCanteen?.name || "Campus Canteen"}
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {activeCanteen?.counterLocation || "Counter"} • {activeUniv?.name || "Campus"}
           {!selectedUniversityId ? (
             /* Step 1: Campus Selection Screen */
             <div className="space-y-6 py-6">
@@ -188,16 +172,6 @@ export function VisitorView() {
                   </div>
                 </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsCartOpen(true)}
-              className="rounded-lg text-xs font-bold gap-1.5 shadow-xs h-8.5 px-3"
-            >
-              <ShoppingBag className="size-3.5" />
-              Tray ({cartCount})
-            </Button>
-          </div>
                 {/* Step 2: Canteen Switcher Pills */}
                 {campusCanteens.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -225,15 +199,6 @@ export function VisitorView() {
                   </div>
                 )}
 
-          {/* Suspended Alert Banner for Visitor */}
-          {(activeCanteen?.operationalStatus === "Suspended" || activeCanteen?.status === "Closed") && (
-            <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 flex items-center gap-2.5 shadow-2xs">
-              <AlertTriangle className="size-4 shrink-0 text-rose-600" />
-              <span>
-                <strong>Canteen Temporarily Suspended:</strong> This dining outlet is not accepting new orders at this time.
-              </span>
-            </div>
-          )}
                 <Button
                   variant="outline"
                   size="sm"

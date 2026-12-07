@@ -290,14 +290,6 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         if (currentUser.universityId) setSelectedUniversityIdState(currentUser.universityId);
         if (currentUser.canteenId) setSelectedCanteenIdState(currentUser.canteenId);
       } else if (currentUser.role === "student") {
-        if (currentUser.universityId) {
-          setSelectedUniversityIdState(currentUser.universityId);
-        } else if (currentUser.instituteMemberships) {
-          const activeMembership = Object.values(currentUser.instituteMemberships).find(
-            (m) => m.status === "active"
-          );
-          if (activeMembership?.universityId) {
-            setSelectedUniversityIdState(activeMembership.universityId);
         if (enrolledUniversityIds.length > 0) {
           if (!enrolledUniversityIds.includes(selectedUniversityId)) {
             setSelectedUniversityIdState(enrolledUniversityIds[0] || "");
@@ -307,7 +299,6 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-  }, [currentUser]);
   }, [currentUser, enrolledUniversityIds, selectedUniversityId]);
 
   // Synchronize canteen selection whenever active university changes

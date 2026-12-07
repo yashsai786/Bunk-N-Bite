@@ -316,7 +316,6 @@ export async function ensureUserProfile(
     email: email,
     photoURL: firebaseUser.photoURL || null,
     role: assignedRole,
-    status: "active",
     status: profileStatus,
     isProfileComplete: Boolean(firebaseUser.displayName || additionalData?.displayName),
     createdAt: now,
