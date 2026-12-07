@@ -3,6 +3,7 @@ import { Check, Clock, PackageCheck, Store, Utensils } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order, OrderStatus } from "../types";
 import { StatusBadge } from "./StatusBadge";
+import { formatOrderDateTime } from "@/features/orders/services/orderService";
 import { getFoodEmoji } from "./FoodEmoji";
 
 const stages: { status: OrderStatus; label: string; icon: React.ElementType }[] = [
@@ -46,7 +47,7 @@ export function OrderTimeline({ order }: { order: Order }) {
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Placed {order.placedAt} • {order.paymentMethod === "CASH" ? "Cash at Counter" : order.paymentMethod} ({order.paymentStatus})
+            {order.createdAt ? formatOrderDateTime(order.createdAt) : "Date unavailable"} • {order.paymentMethod === "CASH" ? "Cash at Counter" : order.paymentMethod} ({order.paymentStatus})
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

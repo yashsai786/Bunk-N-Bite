@@ -12,6 +12,33 @@ import type { UserProfile } from "@/features/auth/types";
 import { cleanForFirebase } from "@/features/auth/services/authService";
 
 /**
+ * Formats an order's creation timestamp in Asia/Kolkata (IST) timezone.
+ * Returns "Date unavailable" when no valid timestamp exists.
+ */
+export function formatOrderDateTime(createdAt?: number | string | null): string {
+  if (createdAt === undefined || createdAt === null || createdAt === "") {
+    return "Date unavailable";
+  }
+  const numeric = typeof createdAt === "number" ? createdAt : Number(createdAt);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return "Date unavailable";
+  }
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).format(new Date(numeric));
+  } catch {
+    return "Date unavailable";
+  }
+}
+
+/**
  * Determines whether a user is strictly eligible for Cash at Counter payment
  * at the given university campus.
  */

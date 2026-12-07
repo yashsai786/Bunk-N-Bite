@@ -50,6 +50,7 @@ import {
   validateCartAndCalculateTotals,
   canUseCashPayment,
   markCashPaymentCollectedInDb,
+  formatOrderDateTime,
 } from "@/features/orders/services/orderService";
 import { initializeDatabaseIfEmpty } from "@/lib/firebase/seed";
 import { getDefaultTabForRole, getPathForTab, parsePathToTab } from "./routing";
@@ -888,7 +889,8 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           status: "Placed",
           paymentMethod,
           paymentStatus: paymentMethod === "CASH" ? "Pending" : "Paid",
-          placedAt: "Just now",
+          createdAt: ts,
+          placedAt: formatOrderDateTime(ts),
           estimatedReadyAt: "10-15 mins",
         };
 

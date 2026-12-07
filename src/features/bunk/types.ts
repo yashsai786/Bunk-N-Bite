@@ -112,6 +112,7 @@ export interface Order {
   paymentStatus: "Paid" | "Pending";
   paymentCollectedAt?: number | undefined;
   paymentCollectedBy?: string | undefined;
+  createdAt?: number | undefined;
   placedAt: string;
   estimatedReadyAt: string;
 }
