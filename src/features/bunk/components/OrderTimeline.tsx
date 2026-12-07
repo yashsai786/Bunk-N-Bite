@@ -1,5 +1,6 @@
 import React from "react";
-import { Check, Clock, PackageCheck, Store, Utensils } from "lucide-react";
+import { Check, Clock, Copy, PackageCheck, Store, Utensils } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Order, OrderStatus } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -38,15 +39,29 @@ export function OrderTimeline({ order }: { order: Order }) {
     <div className="rounded-3xl border border-border/70 bg-card p-5 sm:p-7 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
-              {order.id}
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Pickup Token
+          </span>
+          <div className="flex items-center gap-2.5 mt-0.5">
+            <span className="text-2xl font-black tracking-tight text-primary sm:text-3xl">
               {order.tokenNumber}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  navigator.clipboard.writeText(order.id);
+                  toast.success(`Order ID ${order.id} copied`);
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:bg-muted/80 transition-colors"
+              title="Copy Order ID"
+            >
+              <span>Order ID: {order.id}</span>
+              <Copy className="size-3 text-muted-foreground" />
+            </button>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             {order.createdAt ? formatOrderDateTime(order.createdAt) : "Date unavailable"} • {order.paymentMethod === "CASH" ? "Cash at Counter" : order.paymentMethod} ({order.paymentStatus})
           </p>
         </div>

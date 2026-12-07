@@ -75,6 +75,14 @@
         ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'canteen')"
       }
     },
+    "canteenTokenCounters": {
+      "$canteenId": {
+        "$dateKey": {
+          ".read": true,
+          ".write": "true"
+        }
+      }
+    },
     "orders": {
       ".read": "auth != null || true",
       "$orderId": {

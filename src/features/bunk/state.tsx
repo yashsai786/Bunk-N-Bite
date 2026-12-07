@@ -51,6 +51,8 @@ import {
   canUseCashPayment,
   markCashPaymentCollectedInDb,
   formatOrderDateTime,
+  generatePublicOrderId,
+  generateAtomicPickupToken,
 } from "@/features/orders/services/orderService";
 import { initializeDatabaseIfEmpty } from "@/lib/firebase/seed";
 import { getDefaultTabForRole, getPathForTab, parsePathToTab } from "./routing";
@@ -868,8 +870,9 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         }
 
         const ts = baseTimestamp + idx;
-        const tokenNumber = `TK-${(ts % 900) + 100}`;
-        const orderId = `#${(ts % 9000) + 1000}`;
+        const resolvedCanteenId = targetCanteen?.id || cId;
+        const tokenNumber = await generateAtomicPickupToken(resolvedCanteenId);
+        const orderId = generatePublicOrderId();
 
         const newOrder: Order = {
           id: orderId,

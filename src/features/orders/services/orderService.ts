@@ -4,12 +4,59 @@ import {
   set,
   update,
   onValue,
+  runTransaction,
   type Unsubscribe,
 } from "firebase/database";
 import { db } from "@/lib/firebase";
 import type { Canteen, FoodItem, Order, OrderStatus } from "@/features/bunk/types";
 import type { UserProfile } from "@/features/auth/types";
 import { cleanForFirebase } from "@/features/auth/services/authService";
+
+/**
+ * Generates a readable, unambiguous public order ID (e.g. BNB-8K2M7P).
+ */
+export function generatePublicOrderId(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < 6; i++) {
+      code += chars[bytes[i]! % chars.length];
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+  }
+  return `BNB-${code}`;
+}
+
+/**
+ * Atomically increments and formats a daily per-canteen pickup token (#001, #002, ...).
+ * Uses Asia/Kolkata (IST) date key.
+ */
+export async function generateAtomicPickupToken(canteenId: string): Promise<string> {
+  const istDateKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const counterRef = ref(db, `canteenTokenCounters/${canteenId}/${istDateKey}`);
+  try {
+    const result = await runTransaction(counterRef, (current) => {
+      return (typeof current === "number" ? current : 0) + 1;
+    });
+    const seq = typeof result.snapshot.val() === "number" ? (result.snapshot.val() as number) : 1;
+    const padded = seq < 1000 ? String(seq).padStart(3, "0") : String(seq);
+    return `#${padded}`;
+  } catch {
+    const fallbackSeq = (Date.now() % 900) + 100;
+    return `#${fallbackSeq}`;
+  }
+}
 
 /**
  * Formats an order's creation timestamp in Asia/Kolkata (IST) timezone.
