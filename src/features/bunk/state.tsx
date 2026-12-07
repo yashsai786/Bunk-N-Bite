@@ -52,6 +52,7 @@ import {
   markCashPaymentCollectedInDb,
 } from "@/features/orders/services/orderService";
 import { initializeDatabaseIfEmpty } from "@/lib/firebase/seed";
+import { getDefaultTabForRole, getPathForTab, parsePathToTab } from "./routing";
 import type {
   Canteen,
   CanteenRequest,
@@ -213,9 +214,22 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   // App & Navigation State
   // Role is strictly derived from verified Firebase Auth profile. Unauthenticated visitors default to "visitor".
   const role: Role = currentUser?.role || "visitor";
-  const [activeTab, setActiveTab] = useState<string>("Menu");
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    if (typeof window === "undefined") return "Menu";
+    return parsePathToTab(window.location.pathname, "visitor").tab;
+  });
   const [selectedUniversityId, setSelectedUniversityIdState] = useState<string>("");
   const [selectedCanteenId, setSelectedCanteenIdState] = useState<string>("");
+
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    if (typeof window !== "undefined" && !pendingInvitation) {
+      const targetPath = getPathForTab(role, tab, activeOrderIdToTrack);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ tab }, "", targetPath);
+      }
+    }
+  };
 
   // Enrolled campus IDs vector for student multi-institute membership
   const enrolledUniversityIds = useMemo(() => {
@@ -306,6 +320,18 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Browser Back/Forward navigation listener
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handlePopState = () => {
+      const parsed = parsePathToTab(window.location.pathname, role);
+      setActiveTabState(parsed.tab);
+      if (parsed.orderId) setActiveOrderIdToTrack(parsed.orderId);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [role]);
+
   // Auth Observer
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
@@ -331,9 +357,17 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           }
           if (profile) {
             setCurrentUser(profile);
-            if (profile.role === "student") setActiveTab("Home");
-            else if (profile.role === "visitor") setActiveTab("Menu");
-            else setActiveTab("Overview");
+            if (typeof window !== "undefined") {
+              const parsed = parsePathToTab(window.location.pathname, profile.role);
+              setActiveTabState(parsed.tab);
+              if (parsed.orderId) setActiveOrderIdToTrack(parsed.orderId);
+              if (!pendingInvitation && window.location.pathname === "/") {
+                const defaultPath = getPathForTab(profile.role, parsed.tab);
+                window.history.replaceState({}, "", defaultPath);
+              }
+            } else {
+              setActiveTabState(getDefaultTabForRole(profile.role));
+            }
 
             if (profile.universityId) setSelectedUniversityIdState(profile.universityId);
             else if (profile.instituteMemberships) {
@@ -351,7 +385,13 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         setCurrentUser(null);
-        setActiveTab("Menu");
+        if (typeof window !== "undefined") {
+          const parsed = parsePathToTab(window.location.pathname, "visitor");
+          setActiveTabState(parsed.tab);
+          if (parsed.orderId) setActiveOrderIdToTrack(parsed.orderId);
+        } else {
+          setActiveTabState("Menu");
+        }
       }
       setIsAuthLoading(false);
     });
