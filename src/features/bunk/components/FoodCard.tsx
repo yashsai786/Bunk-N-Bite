@@ -51,6 +51,11 @@ export function FoodCard({ food, className }: FoodCardProps) {
                 {food.name}
               </h3>
             </div>
+            {canteen?.name && (
+              <p className="text-[11px] font-semibold text-primary/90 truncate mt-0.5">
+                {canteen.name}
+              </p>
+            )}
 
             <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
               <span className="font-medium">{food.category}</span>

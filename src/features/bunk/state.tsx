@@ -390,7 +390,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     if (selectedUniversityId) {
       const validCanteens = canteens.filter((c) => c.universityId === selectedUniversityId);
       if (validCanteens.length > 0) {
-        if (!validCanteens.some((c) => c.id === selectedCanteenId)) {
+        if (selectedCanteenId !== "ALL" && !validCanteens.some((c) => c.id === selectedCanteenId)) {
           if (validCanteens[0]?.id) setSelectedCanteenIdState(validCanteens[0].id);
         }
       } else {
@@ -756,51 +756,87 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
 
     setPaymentState("processing");
 
-    // Server/Database Price, Availability, and Canteen Operational Status Validation
-    const validation = validateCartAndCalculateTotals(cart, foods, activeCanteen);
-    if (!validation.isValid) {
+    // Group cart items by canteenId so multi-canteen carts generate one order per canteen
+    const cartByCanteen: Record<string, Record<number, number>> = {};
+    for (const [foodIdStr, qty] of Object.entries(cart)) {
+      if (qty <= 0) continue;
+      const foodId = Number(foodIdStr);
+      const food = foods.find((f) => f.id === foodId);
+      const cId = food?.canteenId || activeCanteen?.id || "canteen-central";
+      if (!cartByCanteen[cId]) cartByCanteen[cId] = {};
+      cartByCanteen[cId][foodId] = qty;
+    }
+
+    const canteenIds = Object.keys(cartByCanteen);
+    if (canteenIds.length === 0) {
       setPaymentState("failed");
-      toast.error(validation.error || "Order validation failed. Please check cart items.");
+      toast.error("Cart is empty");
       return false;
     }
 
-    const timestamp = Date.now();
-    const tokenNumber = `TK-${(timestamp % 900) + 100}`;
-    const orderId = `#${(timestamp % 9000) + 1000}`;
-
-    const newOrder: Order = {
-      id: orderId,
-      tokenNumber,
-      customer: currentUser?.displayName || (role === "visitor" ? "Guest Visitor" : "Student"),
-      customerRole: role === "visitor" ? "Visitor" : "Student",
-      customerEmail: currentUser?.email,
-      universityId: targetUnivId || "campus-univ",
-      universityName: activeUniv?.name || "Campus",
-      canteenId: activeCanteen?.id || "canteen-central",
-      canteenName: activeCanteen?.name || "Central Canteen",
-      pickupCounter: activeCanteen?.counterLocation || "Counter 1",
-      items: validation.orderItems,
-      subtotal: validation.subtotal,
-      platformTax: validation.platformTax,
-      total: validation.total,
-      status: "Placed",
-      paymentMethod,
-      paymentStatus: paymentMethod === "CASH" ? "Pending" : "Paid",
-      placedAt: "Just now",
-      estimatedReadyAt: "10-15 mins",
-    };
+    const baseTimestamp = Date.now();
+    const createdOrders: Order[] = [];
 
     try {
-      await createOrderInDb(newOrder, currentUser);
-      setLatestOrder(newOrder);
-      setActiveOrderIdToTrack(newOrder.id);
+      for (let idx = 0; idx < canteenIds.length; idx++) {
+        const cId = canteenIds[idx]!;
+        const subCart = cartByCanteen[cId]!;
+        const targetCanteen = canteens.find((c) => c.id === cId) || activeCanteen;
+        const targetUniv = universities.find((u) => u.id === (targetCanteen?.universityId || targetUnivId)) || activeUniv;
+
+        const validation = validateCartAndCalculateTotals(subCart, foods, targetCanteen);
+        if (!validation.isValid) {
+          setPaymentState("failed");
+          toast.error(validation.error || "Order validation failed. Please check cart items.");
+          return false;
+        }
+
+        const ts = baseTimestamp + idx;
+        const tokenNumber = `TK-${(ts % 900) + 100}`;
+        const orderId = `#${(ts % 9000) + 1000}`;
+
+        const newOrder: Order = {
+          id: orderId,
+          tokenNumber,
+          customer: currentUser?.displayName || (role === "visitor" ? "Guest Visitor" : "Student"),
+          customerRole: role === "visitor" ? "Visitor" : "Student",
+          customerEmail: currentUser?.email,
+          universityId: targetUniv?.id || targetUnivId || "campus-univ",
+          universityName: targetUniv?.name || "Campus",
+          canteenId: targetCanteen?.id || cId,
+          canteenName: targetCanteen?.name || "Central Canteen",
+          pickupCounter: targetCanteen?.counterLocation || "Counter 1",
+          items: validation.orderItems,
+          subtotal: validation.subtotal,
+          platformTax: validation.platformTax,
+          total: validation.total,
+          status: "Placed",
+          paymentMethod,
+          paymentStatus: paymentMethod === "CASH" ? "Pending" : "Paid",
+          placedAt: "Just now",
+          estimatedReadyAt: "10-15 mins",
+        };
+
+        await createOrderInDb(newOrder, currentUser);
+        createdOrders.push(newOrder);
+      }
+
+      const primaryOrder = createdOrders[0]!;
+      setLatestOrder(primaryOrder);
+      setActiveOrderIdToTrack(primaryOrder.id);
       clearCart();
       setPaymentState("success");
-      toast.success(
-        paymentMethod === "CASH"
-          ? `Order ${newOrder.id} placed! Pay ₹${newOrder.total} at the counter.`
-          : `Payment verified! Order ${newOrder.id} confirmed.`
-      );
+      if (createdOrders.length > 1) {
+        toast.success(
+          `Placed ${createdOrders.length} separate orders across ${createdOrders.length} canteens!`
+        );
+      } else {
+        toast.success(
+          paymentMethod === "CASH"
+            ? `Order ${primaryOrder.id} placed! Pay ₹${primaryOrder.total} at the counter.`
+            : `Payment verified! Order ${primaryOrder.id} confirmed.`
+        );
+      }
       return true;
     } catch (err: any) {
       setPaymentState("failed");

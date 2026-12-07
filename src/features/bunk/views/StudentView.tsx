@@ -88,14 +88,20 @@ export function StudentView() {
   const activeCanteen =
     canteens.find((c) => c.id === selectedCanteenId) || canteens[0];
 
+  const campusCanteenIds = canteens
+    .filter((c) => c.universityId === selectedUniversityId)
+    .map((c) => c.id);
+
   const filteredFoods = foods.filter((f) => {
-    const matchCanteen = !selectedCanteenId || f.canteenId === selectedCanteenId;
+    const matchCanteen =
+      selectedCanteenId === "ALL"
+        ? campusCanteenIds.includes(f.canteenId)
+        : !selectedCanteenId || f.canteenId === selectedCanteenId;
     const matchCategory =
       categoryFilter === "All" || f.category === categoryFilter;
     const matchSearch = f.name
       .toLowerCase()
       .includes(foodSearch.toLowerCase());
-    return matchCategory && matchSearch;
     return matchCanteen && matchCategory && matchSearch;
   });
 
@@ -185,6 +191,9 @@ export function StudentView() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
+                  <SelectItem value="ALL" className="text-xs font-semibold">
+                    All Canteens
+                  </SelectItem>
                   {canteens
                     .filter((c) => c.universityId === selectedUniversityId)
                     .map((c) => (

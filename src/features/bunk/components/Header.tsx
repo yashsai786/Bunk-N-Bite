@@ -180,6 +180,9 @@ export function Header() {
                         <SelectValue placeholder="Canteen" />
                       </SelectTrigger>
                       <SelectContent align="end" className="rounded-2xl">
+                        <SelectItem value="ALL" className="text-xs font-semibold">
+                          All Canteens
+                        </SelectItem>
                         {canteens
                           .filter((c) => c.universityId === selectedUniversityId)
                           .map((c) => (
