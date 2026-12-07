@@ -90,7 +90,10 @@ export async function submitCanteenRequestWithCampusCode(data: {
 
   // If user is not authenticated and password was supplied, register or authenticate account
   let uid = auth.currentUser?.uid;
-  if (!uid && data.password && data.password.length >= 6) {
+  if (!uid && data.password) {
+    if (data.password.length < 6) {
+      throw new Error("Password must be at least 6 characters.");
+    }
     try {
       const cred = await createUserWithEmailAndPassword(auth, data.email.trim(), data.password);
       uid = cred.user.uid;
@@ -106,8 +109,10 @@ export async function submitCanteenRequestWithCampusCode(data: {
           const cred = await signInWithEmailAndPassword(auth, data.email.trim(), data.password);
           uid = cred.user.uid;
         } catch {
-          // Continue request creation
+          throw new Error("An account with this email already exists, and the password entered did not match.");
         }
+      } else {
+        throw new Error(authErr?.message || "Could not create canteen owner account.");
       }
     }
   }

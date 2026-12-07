@@ -59,6 +59,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [canteenName, setCanteenName] = useState("");
   const [canteenOwner, setCanteenOwner] = useState("");
   const [canteenEmail, setCanteenEmail] = useState("");
+  const [canteenPhone, setCanteenPhone] = useState("");
   const [canteenPassword, setCanteenPassword] = useState("");
   const [campusCode, setCampusCode] = useState("");
   const [canteenCuisine, setCanteenCuisine] = useState("Fast Food & Beverages");
@@ -176,12 +177,18 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       return;
     }
 
+    if (canteenPassword.trim() && canteenPassword.trim().length < 6) {
+      toast.error("Password must be at least 6 characters.");
+      return;
+    }
+
     setIsLoading(true);
     try {
       await submitCanteenRequestWithCampusCode({
         canteenName: canteenName.trim(),
         ownerName: canteenOwner.trim(),
         email: canteenEmail.trim(),
+        phone: canteenPhone.trim() || undefined,
         password: canteenPassword.trim() || undefined,
         campusCode: cleanCode,
         cuisine: canteenCuisine.trim(),
@@ -406,6 +413,18 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   value={canteenPassword}
                   onChange={(e) => setCanteenPassword(e.target.value)}
                   className="rounded-xl text-xs h-8.5 mt-1"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold">Contact Phone *</Label>
+                <Input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={canteenPhone}
+                  onChange={(e) => setCanteenPhone(e.target.value)}
+                  className="rounded-xl text-xs h-8.5 mt-1"
+                  required
                 />
               </div>
 

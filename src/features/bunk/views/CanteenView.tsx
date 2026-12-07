@@ -131,7 +131,7 @@ export function CanteenView() {
   const topDish = topSellingDishes[0];
 
   const canteenFoods = foods.filter(
-    (f) => f.canteenId === selectedCanteenId || true
+    (f) => f.canteenId === selectedCanteenId
   );
 
   // Filtered orders for the Orders screen
