@@ -69,8 +69,13 @@ export function subscribeToOrders(
           ...val[key],
           id: val[key].id || key,
         }));
-        // Sort descending by placement timestamp
-        list.sort((a, b) => (b.id > a.id ? 1 : -1));
+        // Sort descending by creation timestamp (valid timestamps first, deterministic ID tie-breaker)
+        list.sort((a, b) => {
+          const aTime = typeof a.createdAt === "number" && a.createdAt > 0 ? a.createdAt : -1;
+          const bTime = typeof b.createdAt === "number" && b.createdAt > 0 ? b.createdAt : -1;
+          if (bTime !== aTime) return bTime - aTime;
+          return (b.id || "").localeCompare(a.id || "");
+        });
         onData(list);
       } else {
         onData([]);
