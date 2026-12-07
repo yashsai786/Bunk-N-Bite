@@ -16,6 +16,7 @@ import { StudentView } from "./views/StudentView";
 import { UniversityView } from "./views/UniversityView";
 import { VisitorView } from "./views/VisitorView";
 import { StudentPendingView } from "@/features/students/views/StudentPendingView";
+import { InvitationAcceptView } from "@/features/students/views/InvitationAcceptView";
 
 function SettingsView() {
   const { role, activeTab, setActiveTab, currentUser, setIsAuthModalOpen } = useBunk();
@@ -129,7 +130,7 @@ function SettingsView() {
 }
 
 function BunkMainContent() {
-  const { role, activeTab, isAuthLoading, currentUser, enrolledUniversityIds } = useBunk();
+  const { role, activeTab, isAuthLoading, currentUser, enrolledUniversityIds, pendingInvitation } = useBunk();
 
   if (isAuthLoading) {
     return (
@@ -138,6 +139,10 @@ function BunkMainContent() {
         <p className="text-xs font-semibold text-muted-foreground">Connecting to BUNK N BITE campus services...</p>
       </div>
     );
+  }
+
+  if (pendingInvitation) {
+    return <InvitationAcceptView />;
   }
 
   if (activeTab === "Settings") {

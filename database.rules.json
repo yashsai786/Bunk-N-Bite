@@ -22,9 +22,9 @@
     },
     "studentInvitations": {
       ".read": "auth != null",
-      ".indexOn": ["email", "universityId", "status"],
+      ".indexOn": ["email", "universityId", "status", "token"],
       "$inviteId": {
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || !data.exists())"
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || !data.exists() || (data.child('status').val() === 'pending' && newData.child('status').val() === 'accepted' && auth.token.email != null))"
       }
     },
     "mailQueue": {

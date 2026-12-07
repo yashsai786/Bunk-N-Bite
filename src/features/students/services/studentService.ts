@@ -86,6 +86,19 @@ export async function findUserByEmail(email: string): Promise<UserProfile | null
   return null;
 }
 
+function generateInvitationToken(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().replace(/-/g, "");
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * Add a single student by email
  */
@@ -173,6 +186,8 @@ export async function addSingleStudent(
     // New Account: Create invitation and pending membership
     const invRef = push(ref(db, "studentInvitations"));
     const invitationId = invRef.key!;
+    const inviteToken = generateInvitationToken();
+    const expiresAt = now + 7 * 24 * 60 * 60 * 1000; // 7 days
 
     const invitation: StudentInvitation = {
       id: invitationId,
@@ -183,11 +198,13 @@ export async function addSingleStudent(
       universityId,
       universityName,
       status: "pending",
+      token: inviteToken,
+      expiresAt,
       invitedAt: now,
       invitedBy: adminUid,
     };
 
-    await set(invRef, invitation);
+    await set(invRef, cleanForFirebase(invitation));
 
     // Index in universityMemberships
     const memberRecord: UniversityStudentMember = {
@@ -205,7 +222,7 @@ export async function addSingleStudent(
       addedBy: adminUid,
     };
 
-    await set(ref(db, `universityMemberships/${universityId}/${invitationId}`), memberRecord);
+    await set(ref(db, `universityMemberships/${universityId}/${invitationId}`), cleanForFirebase(memberRecord));
 
     // Queue Invitation Email & Dispatch Passwordless Link
     await queueInviteNewEmail({
@@ -214,6 +231,8 @@ export async function addSingleStudent(
       studentId: data.studentId?.trim(),
       universityId,
       universityName,
+      inviteId: invitationId,
+      inviteToken,
     });
 
     return { success: true, isExistingAccount: false, memberId: invitationId };
@@ -363,86 +382,184 @@ export async function bulkUpdateStudentStatus(
   return { updatedCount, notFoundEmails, failedCount };
 }
 
+export interface InvitationValidationResult {
+  valid: boolean;
+  reason?: "not_found" | "expired" | "cancelled" | "already_accepted" | "invalid_token";
+  invitation?: StudentInvitation;
+}
+
 /**
- * Resolve pending invitations when a student completes sign in
+ * Validate a specific invitation by ID and token.
+ */
+export async function validateInvitation(
+  inviteId: string,
+  token?: string | null
+): Promise<InvitationValidationResult> {
+  try {
+    const snap = await get(ref(db, `studentInvitations/${inviteId}`));
+    if (!snap.exists()) {
+      return { valid: false, reason: "not_found" };
+    }
+    const inv = snap.val() as StudentInvitation;
+    if (inv.token && token !== inv.token) {
+      return { valid: false, reason: "invalid_token" };
+    }
+    if (inv.status === "cancelled") {
+      return { valid: false, reason: "cancelled", invitation: inv };
+    }
+    if (inv.status === "accepted") {
+      return { valid: false, reason: "already_accepted", invitation: inv };
+    }
+    if (inv.status === "expired" || (inv.expiresAt && inv.expiresAt < Date.now())) {
+      return { valid: false, reason: "expired", invitation: inv };
+    }
+    return { valid: true, invitation: inv };
+  } catch (err) {
+    console.error("Failed to validate invitation:", err);
+    return { valid: false, reason: "not_found" };
+  }
+}
+
+/**
+ * Redeem a specific invitation for an authenticated user whose email matches.
+ */
+export async function redeemInvitationById(
+  inviteId: string,
+  token: string | null | undefined,
+  user: { uid: string; email: string; displayName?: string }
+): Promise<{ success: boolean; universityId?: string; universityName?: string; error?: string }> {
+  const validation = await validateInvitation(inviteId, token);
+  if (!validation.valid || !validation.invitation) {
+    if (validation.reason === "already_accepted" && validation.invitation?.acceptedByUid === user.uid) {
+      return {
+        success: true,
+        universityId: validation.invitation.universityId,
+        universityName: validation.invitation.universityName,
+      };
+    }
+    return { success: false, error: validation.reason || "invalid_invitation" };
+  }
+
+  const inv = validation.invitation;
+  const cleanUserEmail = user.email.trim().toLowerCase();
+  const cleanInvEmail = inv.email.trim().toLowerCase();
+
+  if (cleanUserEmail !== cleanInvEmail) {
+    return { success: false, error: "email_mismatch" };
+  }
+
+  await activateMembershipFromInvitation(inviteId, inv, user.uid, user.displayName);
+  return {
+    success: true,
+    universityId: inv.universityId,
+    universityName: inv.universityName,
+  };
+}
+
+async function activateMembershipFromInvitation(
+  invId: string,
+  inv: StudentInvitation,
+  uid: string,
+  displayName?: string
+): Promise<void> {
+  const now = Date.now();
+  const cleanEmail = inv.email.trim().toLowerCase();
+  const universityId = inv.universityId;
+
+  // 1. Create membership on user profile
+  const membership: InstituteMembership = cleanForFirebase({
+    universityId,
+    universityName: inv.universityName,
+    status: "active",
+    studentId: inv.studentId,
+    department: inv.department || "General",
+    addedAt: inv.invitedAt || now,
+    addedBy: inv.invitedBy || "invitation",
+    updatedAt: now,
+    updatedBy: uid,
+  });
+
+  await update(ref(db, `users/${uid}/instituteMemberships/${universityId}`), membership);
+
+  // 2. Activate user status and set active university context if missing
+  const userSnap = await get(ref(db, `users/${uid}`));
+  const userUpdates: Record<string, any> = {
+    status: "active",
+    updatedAt: now,
+  };
+  if (userSnap.exists()) {
+    const user = userSnap.val() as UserProfile;
+    if (!user.universityId) {
+      userUpdates["universityId"] = universityId;
+      userUpdates["universityName"] = inv.universityName;
+    }
+  } else {
+    userUpdates["universityId"] = universityId;
+    userUpdates["universityName"] = inv.universityName;
+  }
+  await update(ref(db, `users/${uid}`), cleanForFirebase(userUpdates));
+
+  // 3. Replace invitation record in universityMemberships with proper UID record
+  await remove(ref(db, `universityMemberships/${universityId}/${invId}`)).catch(() => {});
+
+  const memberRecord: UniversityStudentMember = cleanForFirebase({
+    id: uid,
+    uid,
+    email: cleanEmail,
+    name: displayName || inv.name || cleanEmail.split("@")[0] || "Student",
+    studentId: inv.studentId || "",
+    department: inv.department || "General",
+    universityId,
+    universityName: inv.universityName,
+    status: "active",
+    isInvitation: false,
+    addedAt: inv.invitedAt || now,
+    addedBy: inv.invitedBy || "invitation",
+    updatedAt: now,
+    updatedBy: uid,
+  });
+
+  await set(ref(db, `universityMemberships/${universityId}/${uid}`), memberRecord);
+
+  // 4. Mark invitation accepted
+  await update(ref(db, `studentInvitations/${invId}`), {
+    status: "accepted",
+    acceptedAt: now,
+    acceptedByUid: uid,
+  });
+}
+
+/**
+ * Resolve pending invitations when a student completes sign in.
+ * Returns the list of newly activated university IDs.
  */
 export async function resolvePendingInvitationsForEmail(
   email: string,
   uid: string,
   displayName?: string
-): Promise<void> {
+): Promise<string[]> {
   const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return [];
+  const activatedUnivIds: string[] = [];
   try {
     const invSnap = await get(ref(db, "studentInvitations"));
-    if (!invSnap.exists()) return;
+    if (!invSnap.exists()) return [];
 
     const val = invSnap.val();
     const now = Date.now();
 
     for (const invId of Object.keys(val)) {
       const inv = val[invId] as StudentInvitation;
-      if (inv.email?.toLowerCase().trim() === cleanEmail && inv.status === "pending") {
-        const universityId = inv.universityId;
-
-        // 1. Create membership on user profile
-        const membership: InstituteMembership = {
-          universityId,
-          universityName: inv.universityName,
-          status: "active",
-          studentId: inv.studentId,
-          department: inv.department || "General",
-          addedAt: inv.invitedAt || now,
-          addedBy: inv.invitedBy || "invitation",
-          updatedAt: now,
-          updatedBy: uid,
-        };
-
-        await update(ref(db, `users/${uid}/instituteMemberships/${universityId}`), membership);
-
-        // 2. Set active context if missing
-        const userSnap = await get(ref(db, `users/${uid}`));
-        if (userSnap.exists()) {
-          const user = userSnap.val() as UserProfile;
-          if (!user.universityId) {
-            await update(ref(db, `users/${uid}`), {
-              universityId,
-              universityName: inv.universityName,
-            });
-          }
-        }
-
-        // 3. Replace invitation record in universityMemberships with proper UID record
-        await remove(ref(db, `universityMemberships/${universityId}/${invId}`));
-
-        const memberRecord: UniversityStudentMember = {
-          id: uid,
-          uid,
-          email: cleanEmail,
-          name: displayName || inv.name || cleanEmail.split("@")[0] || "Student",
-          studentId: inv.studentId || "",
-          department: inv.department || "General",
-          universityId,
-          universityName: inv.universityName,
-          status: "active",
-          isInvitation: false,
-          addedAt: inv.invitedAt || now,
-          addedBy: inv.invitedBy || "invitation",
-          updatedAt: now,
-          updatedBy: uid,
-        };
-
-        await set(ref(db, `universityMemberships/${universityId}/${uid}`), memberRecord);
-
-        // 4. Mark invitation accepted
-        await update(ref(db, `studentInvitations/${invId}`), {
-          status: "accepted",
-          acceptedAt: now,
-        });
+      const isNotExpired = !inv.expiresAt || inv.expiresAt > now;
+      if (inv.email?.toLowerCase().trim() === cleanEmail && inv.status === "pending" && isNotExpired) {
+        await activateMembershipFromInvitation(invId, inv, uid, displayName);
+        activatedUnivIds.push(inv.universityId);
       }
     }
   } catch (err) {
     console.error("Failed resolving invitations for", cleanEmail, err);
   }
+  return activatedUnivIds;
 }
 
 /**

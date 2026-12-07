@@ -41,9 +41,12 @@ export interface StudentInvitation {
   universityId: string;
   universityName: string;
   status: "pending" | "accepted" | "expired" | "cancelled";
+  token?: string | undefined;
+  expiresAt?: number | undefined;
   invitedAt: number;
   invitedBy: string;
   acceptedAt?: number | undefined;
+  acceptedByUid?: string | undefined;
 }
 
 export interface UniversityStudentMember {

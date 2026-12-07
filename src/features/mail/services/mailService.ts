@@ -123,14 +123,19 @@ export async function queueInviteNewEmail(data: {
   studentId?: string | undefined;
   universityId: string;
   universityName: string;
+  inviteId?: string | undefined;
+  inviteToken?: string | undefined;
 }): Promise<MailTask> {
   const cleanEmail = data.email.trim().toLowerCase();
   const queueRef = ref(db, "mailQueue");
   const newRef = push(queueRef);
   const id = newRef.key!;
 
-  const urlOrigin = typeof window !== "undefined" ? window.location.origin : "https://bunknbite.web.app";
-  const actionUrl = `${urlOrigin}/?emailLink=true&univId=${encodeURIComponent(data.universityId)}`;
+  const urlOrigin = typeof window !== "undefined" ? window.location.origin : "https://bunknbite.vercel.app";
+  const actionUrl =
+    data.inviteId && data.inviteToken
+      ? `${urlOrigin}/?inviteId=${encodeURIComponent(data.inviteId)}&token=${encodeURIComponent(data.inviteToken)}&univId=${encodeURIComponent(data.universityId)}`
+      : `${urlOrigin}/?emailLink=true&univId=${encodeURIComponent(data.universityId)}`;
 
   let authLinkSuccess = false;
   try {

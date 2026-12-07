@@ -62,6 +62,13 @@ import type {
   UniversityRequest,
 } from "./types";
 
+export interface PendingInvitationContext {
+  inviteId?: string | undefined;
+  token?: string | undefined;
+  univId?: string | undefined;
+  legacyEmailLink?: boolean | undefined;
+}
+
 interface BunkContextType {
   role: Role;
   setRole: (role: Role) => void;
@@ -74,6 +81,9 @@ interface BunkContextType {
 
   currentUser: UserProfile | null;
   setCurrentUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
+  refreshUserProfile: () => Promise<UserProfile | null>;
+  pendingInvitation: PendingInvitationContext | null;
+  clearPendingInvitation: () => void;
   enrolledUniversityIds: string[];
   studentUniversities: University[];
   isAuthLoading: boolean;
@@ -137,6 +147,63 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  // Invitation Context (persisted across auth redirects and refreshes)
+  const [pendingInvitation, setPendingInvitation] = useState<PendingInvitationContext | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const inviteId = params.get("inviteId") || undefined;
+      const token = params.get("token") || undefined;
+      const univId = params.get("univId") || undefined;
+      const isEmailLinkFlag = params.get("emailLink") === "true";
+
+      if (inviteId && token) {
+        const ctx: PendingInvitationContext = { inviteId, token, univId };
+        window.sessionStorage.setItem("bunk_pending_invitation", JSON.stringify(ctx));
+        return ctx;
+      }
+      if (isEmailLinkFlag && univId && !isPasswordlessEmailLink(window.location.href)) {
+        // Legacy invitation link (?emailLink=true&univId=...)
+        const ctx: PendingInvitationContext = { univId, legacyEmailLink: true };
+        window.sessionStorage.setItem("bunk_pending_invitation", JSON.stringify(ctx));
+        return ctx;
+      }
+      const saved = window.sessionStorage.getItem("bunk_pending_invitation");
+      if (saved) {
+        return JSON.parse(saved) as PendingInvitationContext;
+      }
+    } catch {
+      // Ignore storage/URL parse errors
+    }
+    return null;
+  });
+
+  const clearPendingInvitation = () => {
+    setPendingInvitation(null);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem("bunk_pending_invitation");
+        const url = new URL(window.location.href);
+        url.searchParams.delete("inviteId");
+        url.searchParams.delete("token");
+        url.searchParams.delete("univId");
+        url.searchParams.delete("emailLink");
+        window.history.replaceState({}, document.title, url.pathname + url.search);
+      } catch {
+        // Ignore
+      }
+    }
+  };
+
+  const refreshUserProfile = async (): Promise<UserProfile | null> => {
+    if (!auth.currentUser) return null;
+    const updated = await fetchUserProfile(auth.currentUser.uid);
+    if (updated) {
+      setCurrentUser(updated);
+    }
+    return updated;
+  };
 
   // App & Navigation State
   // Role is strictly derived from verified Firebase Auth profile. Unauthenticated visitors default to "visitor".
@@ -244,6 +311,18 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           // If profile is missing or is student/visitor, check if an administrative role was granted
           if (!profile || profile.role === "student" || profile.role === "visitor") {
             profile = await ensureUserProfile(firebaseUser);
+          }
+          // Automatically resolve any pending campus invitations for this verified email
+          if (profile && profile.role === "student" && profile.email) {
+            const activated = await resolvePendingInvitationsForEmail(
+              profile.email,
+              profile.uid,
+              profile.displayName
+            );
+            if (activated.length > 0) {
+              const refreshed = await fetchUserProfile(firebaseUser.uid);
+              if (refreshed) profile = refreshed;
+            }
           }
           if (profile) {
             setCurrentUser(profile);
@@ -744,6 +823,9 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         setSelectedCanteenId,
         currentUser,
         setCurrentUser,
+        refreshUserProfile,
+        pendingInvitation,
+        clearPendingInvitation,
         enrolledUniversityIds,
         studentUniversities,
         isAuthLoading,
