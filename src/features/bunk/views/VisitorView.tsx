@@ -57,21 +57,22 @@ export function VisitorView() {
   const [visitorSearch, setVisitorSearch] = useState("");
   const [guestPaymentMethod, setGuestPaymentMethod] = useState<"UPI" | "Cards" | "Net Banking">("UPI");
 
-  const activeUniv =
-    universities.find((u) => u.id === selectedUniversityId) || universities[0];
-  const activeCanteen =
-    canteens.find((c) => c.id === selectedCanteenId) || canteens[0];
-
-  const campusCanteens = canteens.filter((c) => c.universityId === selectedUniversityId);
+  const activeUniv = universities.find((u) => u.id === selectedUniversityId);
+  const campusCanteens = canteens.filter(
+    (c) =>
+      c.universityId === selectedUniversityId &&
+      c.operationalStatus !== "Suspended" &&
+      c.status !== "Closed"
+  );
+  const activeCanteen = campusCanteens.find((c) => c.id === selectedCanteenId);
 
   const filteredFoods = foods.filter((f) => {
-    const matchCanteen = !selectedCanteenId || f.canteenId === selectedCanteenId;
+    if (!selectedCanteenId || f.canteenId !== selectedCanteenId) return false;
     const matchCat = categoryFilter === "All" || f.category === categoryFilter;
     const matchSearch = f.name
       .toLowerCase()
       .includes(visitorSearch.toLowerCase());
     return matchCat && matchSearch;
-    return matchCanteen && matchCat && matchSearch;
   });
 
   const cartEntries = Object.entries(cart)

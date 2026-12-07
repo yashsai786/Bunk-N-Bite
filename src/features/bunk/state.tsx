@@ -719,6 +719,23 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       toast.error(`${food.name} is currently sold out`);
       return;
     }
+    // For visitors, confirm before replacing cart items from another canteen
+    if (role === "visitor") {
+      const existingFoodIds = Object.keys(cart).map(Number);
+      const existingFood = existingFoodIds.length > 0 ? foods.find((f) => f.id === existingFoodIds[0]) : null;
+      if (existingFood && existingFood.canteenId !== food.canteenId) {
+        const existingCanteenName = canteens.find((c) => c.id === existingFood.canteenId)?.name || "another canteen";
+        const newCanteenName = targetCanteen?.name || "this canteen";
+        const confirmed = typeof window !== "undefined"
+          ? window.confirm(`Your tray has items from ${existingCanteenName}. Clear tray and add ${food.name} from ${newCanteenName}?`)
+          : true;
+        if (!confirmed) return;
+        setCart({ [foodId]: 1 });
+        toast.success(`Tray updated with ${food.name}`);
+        return;
+      }
+    }
+
     setCart((prev) => ({
       ...prev,
       [foodId]: (prev[foodId] || 0) + 1,
