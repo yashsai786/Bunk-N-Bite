@@ -88,6 +88,7 @@ export function StudentView() {
     const matchSearch = f.name
       .toLowerCase()
       .includes(foodSearch.toLowerCase());
+    return matchCategory && matchSearch;
     return matchCanteen && matchCategory && matchSearch;
   });
 
@@ -127,6 +128,21 @@ export function StudentView() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={selectedUniversityId}
+                onValueChange={setSelectedUniversityId}
+              >
+                <SelectTrigger className="h-8.5 w-44 rounded-lg border-border/70 bg-card text-xs font-semibold shadow-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {universities.map((u) => (
+                    <SelectItem key={u.id} value={u.id} className="text-xs">
+                      {u.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {studentUniversities.length > 1 ? (
                 <Select
                   value={selectedUniversityId}

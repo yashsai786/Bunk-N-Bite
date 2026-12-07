@@ -129,6 +129,7 @@ function SettingsView() {
 }
 
 function BunkMainContent() {
+  const { role, activeTab, isAuthLoading } = useBunk();
   const { role, activeTab, isAuthLoading, currentUser, enrolledUniversityIds } = useBunk();
 
   if (isAuthLoading) {
