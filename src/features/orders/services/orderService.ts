@@ -8,6 +8,22 @@ import {
 } from "firebase/database";
 import { db } from "@/lib/firebase";
 import type { Canteen, FoodItem, Order, OrderStatus } from "@/features/bunk/types";
+import type { UserProfile } from "@/features/auth/types";
+import { cleanForFirebase } from "@/features/auth/services/authService";
+
+/**
+ * Determines whether a user is strictly eligible for Cash at Counter payment
+ * at the given university campus.
+ */
+export function canUseCashPayment(user: UserProfile | null, universityId: string): boolean {
+  if (!user || !universityId) return false;
+  if (user.role !== "student" || user.status !== "active") return false;
+  const membership = user.instituteMemberships?.[universityId];
+  if (membership) {
+    return membership.status === "active";
+  }
+  return user.universityId === universityId;
+}
 
 /**
  * Realtime listener for Orders
@@ -128,11 +144,34 @@ export function validateCartAndCalculateTotals(
 }
 
 /**
- * Create Order in Realtime Database
+ * Create Order in Realtime Database with strict payment eligibility enforcement
  */
-export async function createOrderInDb(order: Order): Promise<void> {
+export async function createOrderInDb(order: Order, user: UserProfile | null = null): Promise<void> {
+  if (order.paymentMethod === "CASH") {
+    if (!canUseCashPayment(user, order.universityId)) {
+      throw new Error("Unauthorized: Cash at Counter is only available to verified campus-authorized students.");
+    }
+  } else if (order.paymentStatus !== "Paid") {
+    throw new Error("Online payment must be verified before confirming your order.");
+  }
+
   const cleanId = order.id.replace(/[.#$[\]]/g, "_");
-  await set(ref(db, `orders/${cleanId}`), order);
+  await set(ref(db, `orders/${cleanId}`), cleanForFirebase(order));
+}
+
+/**
+ * Mark a Cash at Counter order as Paid when collected by canteen staff
+ */
+export async function markCashPaymentCollectedInDb(
+  orderId: string,
+  collectorUid: string
+): Promise<void> {
+  const cleanId = orderId.replace(/[.#$[\]]/g, "_");
+  await update(ref(db, `orders/${cleanId}`), {
+    paymentStatus: "Paid",
+    paymentCollectedAt: Date.now(),
+    paymentCollectedBy: collectorUid,
+  });
 }
 
 /**

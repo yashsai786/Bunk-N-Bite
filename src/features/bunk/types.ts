@@ -90,6 +90,8 @@ export interface OrderItem {
   price: number;
 }
 
+export type PaymentMethod = "UPI" | "Cards" | "Net Banking" | "CASH";
+
 export interface Order {
   id: string;
   tokenNumber: string;
@@ -106,8 +108,10 @@ export interface Order {
   platformTax: number;
   total: number;
   status: OrderStatus;
-  paymentMethod: "UPI" | "Cards" | "Net Banking";
+  paymentMethod: PaymentMethod;
   paymentStatus: "Paid" | "Pending";
+  paymentCollectedAt?: number | undefined;
+  paymentCollectedBy?: string | undefined;
   placedAt: string;
   estimatedReadyAt: string;
 }

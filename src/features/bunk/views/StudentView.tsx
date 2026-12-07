@@ -65,6 +65,7 @@ export function StudentView() {
     latestOrder,
     paymentState,
     setPaymentState,
+    isCashEligible,
     processPaymentAndOrder,
     activeOrderIdToTrack,
     setActiveOrderIdToTrack,
@@ -74,7 +75,13 @@ export function StudentView() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [foodSearch, setFoodSearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState<string>("All");
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"UPI" | "Cards" | "Net Banking">("UPI");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"UPI" | "Cards" | "Net Banking" | "CASH">("UPI");
+
+  React.useEffect(() => {
+    if (!isCashEligible && selectedPaymentMethod === "CASH") {
+      setSelectedPaymentMethod("UPI");
+    }
+  }, [isCashEligible, selectedPaymentMethod]);
 
   const activeUniv =
     universities.find((u) => u.id === selectedUniversityId) || universities[0];
@@ -490,10 +497,15 @@ export function StudentView() {
               </div>
 
               {/* Payment Method Selector */}
-              <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
-                  Select Payment Option
-                </h3>
+              <div className="rounded-xl border border-border bg-card p-4 shadow-xs space-y-3">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Pay Online
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Secure and instant payment.
+                  </p>
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   {(["UPI", "Cards", "Net Banking"] as const).map((method) => (
                     <button
@@ -512,8 +524,32 @@ export function StudentView() {
                   ))}
                 </div>
 
-                {/* Simulated Payment Trigger */}
-                <div className="mt-5">
+                {isCashEligible && (
+                  <div className="pt-2 border-t border-border/60">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPaymentMethod("CASH")}
+                      className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                        selectedPaymentMethod === "CASH"
+                          ? "border-primary bg-primary/10 text-foreground shadow-xs ring-1 ring-primary"
+                          : "border-border/70 bg-card text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-foreground">Cash at Counter</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Pay when collecting your order.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                        Campus Pickup
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Payment / Order Trigger */}
+                <div className="mt-4">
                   <Button
                     onClick={async () => {
                       const success = await processPaymentAndOrder(selectedPaymentMethod);
@@ -527,8 +563,12 @@ export function StudentView() {
                     {paymentState === "processing" ? (
                       <span className="flex items-center gap-2">
                         <Loader2 className="size-4 animate-spin" />
-                        Verifying {selectedPaymentMethod}...
+                        {selectedPaymentMethod === "CASH"
+                          ? "Placing Cash Order..."
+                          : `Verifying ${selectedPaymentMethod}...`}
                       </span>
+                    ) : selectedPaymentMethod === "CASH" ? (
+                      <span>Place Cash Order (₹{cartTotal} at Counter)</span>
                     ) : (
                       <span>Pay ₹{cartTotal} Online</span>
                     )}

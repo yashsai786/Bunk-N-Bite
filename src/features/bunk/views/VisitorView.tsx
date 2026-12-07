@@ -529,7 +529,7 @@ export function VisitorView() {
 
                 <p className="text-center text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                   <Lock className="size-3" />
-                  Visitor online payments are processed through secure gateway
+                  Online payment is required for visitor orders.
                 </p>
               </div>
             </div>

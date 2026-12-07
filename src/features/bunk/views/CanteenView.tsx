@@ -57,6 +57,7 @@ export function CanteenView() {
     toggleFoodAvailability,
     orders,
     advanceOrderStatus,
+    markCashPaymentCollected,
     cancelOrder,
   } = useBunk();
 
@@ -412,8 +413,14 @@ export function CanteenView() {
                         </div>
 
                         <div className="mt-2 flex items-center justify-between text-xs pt-1">
-                          <span className="text-[11px] text-muted-foreground font-medium">
-                            {order.paymentMethod} • Paid
+                          <span
+                            className={`text-[11px] font-semibold ${
+                              order.paymentMethod === "CASH" && order.paymentStatus === "Pending"
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {order.paymentMethod === "CASH" ? "Cash at Counter" : order.paymentMethod} • {order.paymentStatus}
                           </span>
                           <span className="font-extrabold text-foreground">
                             ₹{order.total}
@@ -422,7 +429,18 @@ export function CanteenView() {
                       </div>
 
                       {/* POS Action Controls */}
-                      <div className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-2">
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2">
+                        {order.paymentMethod === "CASH" && order.paymentStatus === "Pending" && order.status !== "Cancelled" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => markCashPaymentCollected(order.id)}
+                            className="rounded-md border-amber-400/70 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-bold h-8"
+                          >
+                            <IndianRupee className="mr-1 size-3" />
+                            Collect Cash
+                          </Button>
+                        )}
                         {action && (
                           <Button
                             size="sm"
@@ -592,13 +610,31 @@ export function CanteenView() {
                         <div className="text-sm font-extrabold text-foreground">
                           ₹{order.total}
                         </div>
-                        <span className="text-[10px] font-semibold text-muted-foreground">
-                          {order.paymentMethod} (Paid)
+                        <span
+                          className={`text-[10px] font-semibold ${
+                            order.paymentMethod === "CASH" && order.paymentStatus === "Pending"
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {order.paymentMethod === "CASH" ? "Cash" : order.paymentMethod} ({order.paymentStatus})
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <StatusBadge status={order.status} />
+
+                        {order.paymentMethod === "CASH" && order.paymentStatus === "Pending" && order.status !== "Cancelled" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => markCashPaymentCollected(order.id)}
+                            className="h-8 rounded-lg border-amber-400/70 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-bold px-2.5"
+                          >
+                            <IndianRupee className="mr-1 size-3" />
+                            Collect Cash
+                          </Button>
+                        )}
 
                         {action ? (
                           <Button

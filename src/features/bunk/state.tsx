@@ -48,6 +48,8 @@ import {
   createOrderInDb,
   subscribeToOrders,
   validateCartAndCalculateTotals,
+  canUseCashPayment,
+  markCashPaymentCollectedInDb,
 } from "@/features/orders/services/orderService";
 import { initializeDatabaseIfEmpty } from "@/lib/firebase/seed";
 import type {
@@ -56,6 +58,7 @@ import type {
   FoodItem,
   Order,
   OrderStatus,
+  PaymentMethod,
   Role,
   StudentUser,
   University,
@@ -130,7 +133,9 @@ interface BunkContextType {
 
   paymentState: "idle" | "processing" | "success" | "failed";
   setPaymentState: (state: "idle" | "processing" | "success" | "failed") => void;
-  processPaymentAndOrder: (paymentMethod: "UPI" | "Cards" | "Net Banking") => Promise<boolean>;
+  isCashEligible: boolean;
+  processPaymentAndOrder: (paymentMethod: PaymentMethod) => Promise<boolean>;
+  markCashPaymentCollected: (orderId: string) => Promise<void>;
 
   selectedFoodDetail: FoodItem | null;
   setSelectedFoodDetail: (food: FoodItem | null) => void;
@@ -725,19 +730,31 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     return cartSubtotal + cartTax;
   }, [cartSubtotal, cartTax]);
 
+  const isCashEligible = useMemo(
+    () => canUseCashPayment(currentUser, selectedUniversityId),
+    [currentUser, selectedUniversityId]
+  );
+
   // Order Placement & Payment Workflow
   const processPaymentAndOrder = async (
-    paymentMethod: "UPI" | "Cards" | "Net Banking"
+    paymentMethod: PaymentMethod
   ): Promise<boolean> => {
     if (cartCount === 0) {
       toast.error("Cart is empty");
       return false;
     }
 
-    setPaymentState("processing");
-
     const activeCanteen = canteens.find((c) => c.id === selectedCanteenId) || canteens[0];
     const activeUniv = universities.find((u) => u.id === selectedUniversityId) || universities[0];
+    const targetUnivId = activeUniv?.id || "";
+
+    if (paymentMethod === "CASH" && !canUseCashPayment(currentUser, targetUnivId)) {
+      setPaymentState("failed");
+      toast.error("Cash at Counter is only available to verified campus-authorized students.");
+      return false;
+    }
+
+    setPaymentState("processing");
 
     // Server/Database Price, Availability, and Canteen Operational Status Validation
     const validation = validateCartAndCalculateTotals(cart, foods, activeCanteen);
@@ -757,7 +774,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       customer: currentUser?.displayName || (role === "visitor" ? "Guest Visitor" : "Student"),
       customerRole: role === "visitor" ? "Visitor" : "Student",
       customerEmail: currentUser?.email,
-      universityId: activeUniv?.id || "campus-univ",
+      universityId: targetUnivId || "campus-univ",
       universityName: activeUniv?.name || "Campus",
       canteenId: activeCanteen?.id || "canteen-central",
       canteenName: activeCanteen?.name || "Central Canteen",
@@ -768,23 +785,40 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       total: validation.total,
       status: "Placed",
       paymentMethod,
-      paymentStatus: "Paid",
+      paymentStatus: paymentMethod === "CASH" ? "Pending" : "Paid",
       placedAt: "Just now",
       estimatedReadyAt: "10-15 mins",
     };
 
     try {
-      await createOrderInDb(newOrder);
+      await createOrderInDb(newOrder, currentUser);
       setLatestOrder(newOrder);
       setActiveOrderIdToTrack(newOrder.id);
       clearCart();
       setPaymentState("success");
-      toast.success(`Payment verified! Order ${newOrder.id} confirmed.`);
+      toast.success(
+        paymentMethod === "CASH"
+          ? `Order ${newOrder.id} placed! Pay ₹${newOrder.total} at the counter.`
+          : `Payment verified! Order ${newOrder.id} confirmed.`
+      );
       return true;
     } catch (err: any) {
       setPaymentState("failed");
-      toast.error("Failed to place order in database: " + err?.message);
+      toast.error(err?.message || "Failed to place order in database.");
       return false;
+    }
+  };
+
+  const markCashPaymentCollected = async (orderId: string) => {
+    if (!currentUser || (currentUser.role !== "canteen" && currentUser.role !== "owner" && currentUser.role !== "university")) {
+      toast.error("Only authorized canteen staff can collect cash payments.");
+      return;
+    }
+    try {
+      await markCashPaymentCollectedInDb(orderId, currentUser.uid);
+      toast.success(`Cash payment collected for order ${orderId}`);
+    } catch (err: any) {
+      toast.error("Failed to record cash collection: " + err?.message);
     }
   };
 
@@ -866,7 +900,9 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         cartTotal,
         paymentState,
         setPaymentState,
+        isCashEligible,
         processPaymentAndOrder,
+        markCashPaymentCollected,
         selectedFoodDetail,
         setSelectedFoodDetail,
         isCartOpen,
