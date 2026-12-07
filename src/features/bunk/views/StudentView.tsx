@@ -226,11 +226,10 @@ export function StudentView() {
                       key={cat.label}
                       type="button"
                       onClick={() => setCategoryFilter(cat.label)}
-                      className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors flex items-center gap-1 ${
-                        categoryFilter === cat.label
+                      className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors flex items-center gap-1 ${categoryFilter === cat.label
                           ? "bg-primary text-primary-foreground font-bold shadow-xs"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      }`}
+                        }`}
                     >
                       {cat.emoji && <span>{cat.emoji}</span>}
                       <span>{cat.label}</span>
@@ -512,11 +511,10 @@ export function StudentView() {
                       key={method}
                       type="button"
                       onClick={() => setSelectedPaymentMethod(method)}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border p-3 text-xs font-semibold transition-all ${
-                        selectedPaymentMethod === method
+                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border p-3 text-xs font-semibold transition-all ${selectedPaymentMethod === method
                           ? "border-primary bg-primary/10 text-foreground font-bold shadow-xs ring-1 ring-primary"
                           : "border-border/70 bg-card text-muted-foreground hover:bg-muted"
-                      }`}
+                        }`}
                     >
                       <CreditCard className="size-4" />
                       <span>{method}</span>
@@ -529,11 +527,10 @@ export function StudentView() {
                     <button
                       type="button"
                       onClick={() => setSelectedPaymentMethod("CASH")}
-                      className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                        selectedPaymentMethod === "CASH"
+                      className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all ${selectedPaymentMethod === "CASH"
                           ? "border-primary bg-primary/10 text-foreground shadow-xs ring-1 ring-primary"
                           : "border-border/70 bg-card text-muted-foreground hover:bg-muted"
-                      }`}
+                        }`}
                     >
                       <div>
                         <p className="text-xs font-bold text-foreground">Cash at Counter</p>
@@ -628,7 +625,17 @@ export function StudentView() {
                 </div>
               ))}
               <div className="border-t border-border/50 pt-2 flex justify-between font-extrabold text-sm">
-                <span>Paid via {latestOrder?.paymentMethod}</span>
+                {(() => {
+                  const liveOrder = orders.find((o) => o.id === latestOrder?.id) || latestOrder;
+                  const isPendingCash = liveOrder?.paymentMethod === "CASH" && liveOrder?.paymentStatus === "Pending";
+                  return (
+                    <span className={isPendingCash ? "text-amber-600 dark:text-amber-400" : ""}>
+                      {isPendingCash
+                        ? "Cash at Counter • Payment Pending"
+                        : `Paid via ${liveOrder?.paymentMethod === "CASH" ? "Cash at Counter" : liveOrder?.paymentMethod}`}
+                    </span>
+                  );
+                })()}
                 <span className="text-primary">₹{latestOrder?.total}</span>
               </div>
             </div>
@@ -714,11 +721,10 @@ export function StudentView() {
                 <button
                   key={filter}
                   onClick={() => setHistoryFilter(filter)}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                    historyFilter === filter
+                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${historyFilter === filter
                       ? "bg-primary text-primary-foreground font-bold shadow-xs"
                       : "text-muted-foreground hover:bg-muted"
-                  }`}
+                    }`}
                 >
                   {filter}
                 </button>
