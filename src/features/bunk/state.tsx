@@ -728,8 +728,8 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
 
     // Check canteen operational status
     const targetCanteen = canteens.find((c) => c.id === food.canteenId);
-    if (targetCanteen && (targetCanteen.operationalStatus === "Suspended" || targetCanteen.status === "Closed")) {
-      toast.error(`"${targetCanteen.name}" is temporarily suspended by campus administration.`);
+    if (!targetCanteen || targetCanteen.operationalStatus === "Suspended" || targetCanteen.status === "Closed") {
+      toast.error("This canteen is currently unavailable for ordering. Please select another canteen.");
       return;
     }
 

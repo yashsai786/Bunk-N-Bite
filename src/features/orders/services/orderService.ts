@@ -69,10 +69,10 @@ export function validateCartAndCalculateTotals(
   platformTax: number;
   total: number;
 } {
-  if (canteen && (canteen.operationalStatus === "Suspended" || canteen.status === "Closed")) {
+  if (!canteen || canteen.operationalStatus === "Suspended" || canteen.status === "Closed") {
     return {
       isValid: false,
-      error: `"${canteen.name}" is temporarily suspended by campus administration and cannot accept new orders.`,
+      error: "This canteen is currently unavailable for ordering. Please select another canteen.",
       orderItems: [],
       subtotal: 0,
       platformTax: 0,
