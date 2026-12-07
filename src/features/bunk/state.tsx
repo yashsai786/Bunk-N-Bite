@@ -287,7 +287,25 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   const [paymentState, setPaymentState] = useState<"idle" | "processing" | "success" | "failed">("idle");
   const [selectedFoodDetail, setSelectedFoodDetail] = useState<FoodItem | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [activeOrderIdToTrack, setActiveOrderIdToTrack] = useState<string | null>(null);
+  const [activeOrderIdToTrack, setActiveOrderIdToTrackState] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.localStorage.getItem("bunk_active_order_id");
+    } catch {
+      return null;
+    }
+  });
+  const setActiveOrderIdToTrack = (id: string | null) => {
+    setActiveOrderIdToTrackState(id);
+    if (typeof window !== "undefined") {
+      try {
+        if (id) window.localStorage.setItem("bunk_active_order_id", id);
+        else window.localStorage.removeItem("bunk_active_order_id");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  };
   const [isProfileCompletionOpen, setIsProfileCompletionOpen] = useState(false);
 
   // Passwordless Email Link Auth Detection on Application Boot

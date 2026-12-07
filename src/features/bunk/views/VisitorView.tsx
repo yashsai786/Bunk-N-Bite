@@ -45,6 +45,7 @@ export function VisitorView() {
     cartTotal,
     updateCartQuantity,
     removeFromCart,
+    orders,
     latestOrder,
     paymentState,
     processPaymentAndOrder,
@@ -83,12 +84,8 @@ export function VisitorView() {
     .filter(Boolean) as { food: (typeof foods)[0]; quantity: number }[];
 
   const trackedOrder =
-    ordersTracked(activeOrderIdToTrack, latestOrder);
-
-  function ordersTracked(activeId: string | null, latest: typeof latestOrder) {
-    if (activeId && latest?.id === activeId) return latest;
-    return latest;
-  }
+    (activeOrderIdToTrack ? orders.find((o) => o.id === activeOrderIdToTrack) : null) ||
+    (latestOrder ? orders.find((o) => o.id === latestOrder.id) || latestOrder : null);
 
   return (
     <div className="space-y-5">
