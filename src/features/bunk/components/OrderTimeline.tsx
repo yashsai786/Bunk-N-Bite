@@ -152,7 +152,9 @@ export function OrderTimeline({ order }: { order: Order }) {
             <span>₹{order.platformTax}</span>
           </div>
           <div className="flex items-center justify-between pt-2 text-sm font-black text-foreground">
-            <span>Total Paid</span>
+            <span className={order.paymentStatus === "Pending" ? "text-amber-600 dark:text-amber-400" : ""}>
+              {order.paymentStatus === "Pending" ? "Yet to be Paid" : "Total Paid"}
+            </span>
             <span className="text-base text-primary">₹{order.total}</span>
           </div>
         </div>
