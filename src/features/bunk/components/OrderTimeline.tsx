@@ -46,10 +46,17 @@ export function OrderTimeline({ order }: { order: Order }) {
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Placed {order.placedAt} • {order.paymentMethod} (Paid)
+            Placed {order.placedAt} • {order.paymentMethod === "CASH" ? "Cash at Counter" : order.paymentMethod} ({order.paymentStatus})
           </p>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={order.status} />
+          {order.paymentStatus === "Pending" && order.status !== "Cancelled" && (
+            <span className="inline-flex items-center rounded-full border border-amber-400/70 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+              Payment Pending
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Progress Timeline */}
