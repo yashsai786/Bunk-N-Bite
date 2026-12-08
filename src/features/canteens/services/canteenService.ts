@@ -108,6 +108,12 @@ export async function submitCanteenRequestWithCampusCode(data: {
         try {
           const cred = await signInWithEmailAndPassword(auth, data.email.trim(), data.password);
           uid = cred.user.uid;
+          await ensureUserProfile(cred.user, {
+            displayName: data.ownerName.trim(),
+            role: "canteen",
+            universityId: campus.universityId,
+            universityName: campus.universityName,
+          });
         } catch {
           throw new Error("An account with this email already exists, and the password entered did not match.");
         }
@@ -117,22 +123,16 @@ export async function submitCanteenRequestWithCampusCode(data: {
     }
   }
 
-  const cleanEmail = data.email.trim().toLowerCase();
-  const reqRef = ref(db, "canteenRequests");
-  const existingReqSnap = await get(reqRef);
-  if (existingReqSnap.exists()) {
-    const val = existingReqSnap.val() as Record<string, CanteenRequest>;
-    const duplicate = Object.entries(val).find(
-      ([, r]) =>
-        r.email?.trim().toLowerCase() === cleanEmail &&
-        r.universityId === campus.universityId &&
-        (r.status === "Pending" || r.status === "Approved")
-    );
-    if (duplicate) {
-      return duplicate[0];
-    }
+  if (uid) {
+    await update(ref(db, `users/${uid}`), {
+      role: "canteen",
+      universityId: campus.universityId,
+      universityName: campus.universityName,
+      updatedAt: Date.now(),
+    });
   }
 
+  const reqRef = ref(db, "canteenRequests");
   const newRef = push(reqRef);
   const id = newRef.key!;
 
