@@ -60,7 +60,7 @@
     "canteens": {
       ".read": true,
       "$canteenId": {
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || (root.child('users').child(auth.uid).child('role').val() === 'university' && root.child('users').child(auth.uid).child('universityId').val() === newData.child('universityId').val()))"
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || (root.child('users').child(auth.uid).child('role').val() === 'university' && root.child('users').child(auth.uid).child('universityId').val() === newData.child('universityId').val()) || (root.child('users').child(auth.uid).child('role').val() === 'canteen' && root.child('users').child(auth.uid).child('canteenId').val() === $canteenId && newData.child('operationalStatus').val() === data.child('operationalStatus').val()))"
       }
     },
     "canteenRequests": {

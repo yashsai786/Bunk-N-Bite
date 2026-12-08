@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowRight,
@@ -350,6 +351,9 @@ export function CanteenView() {
                         try {
                           await updateCanteenAvailabilityInDb(activeCanteen.id, false);
                           setClosureReasonInput("");
+                          toast.success("Canteen reopened.");
+                        } catch (err: any) {
+                          toast.error(err?.message || "Failed to reopen canteen.");
                         } finally {
                           setIsSavingAvailability(false);
                         }
@@ -367,6 +371,9 @@ export function CanteenView() {
                         setIsSavingAvailability(true);
                         try {
                           await updateCanteenAvailabilityInDb(activeCanteen.id, true, closureReasonInput);
+                          toast.warning("Canteen temporarily closed.");
+                        } catch (err: any) {
+                          toast.error(err?.message || "Failed to close canteen.");
                         } finally {
                           setIsSavingAvailability(false);
                         }
@@ -418,6 +425,9 @@ export function CanteenView() {
                       };
                       const formatted = `${openTime} – ${closeTime}`;
                       await updateCanteenOperatingHoursInDb(activeCanteen.id, schedule, formatted);
+                      toast.success("Operating hours saved.");
+                    } catch (err: any) {
+                      toast.error(err?.message || "Failed to save operating hours.");
                     } finally {
                       setIsSavingHours(false);
                     }
