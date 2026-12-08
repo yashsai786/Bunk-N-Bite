@@ -14,6 +14,7 @@ import { StatusBadge } from "./StatusBadge";
 export function FoodDetailModal() {
   const { selectedFoodDetail, setSelectedFoodDetail, addToCart, setIsCartOpen } = useBunk();
   const [quantity, setQuantity] = useState(1);
+  const [prepChoice, setPrepChoice] = useState<"regular" | "jain">("regular");
 
   if (!selectedFoodDetail) return null;
 
@@ -80,6 +81,32 @@ export function FoodDetailModal() {
           <p className="mt-1 text-xs text-foreground/80 leading-relaxed sm:text-sm">
             {selectedFoodDetail.description || "Freshly prepared dining item made to order in campus kitchen."}
           </p>
+
+          {selectedFoodDetail.foodType === "veg" && selectedFoodDetail.jainAvailable && (
+            <div className="mt-3 space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-2.5 text-xs">
+              <span className="font-semibold text-foreground">Preparation Preference</span>
+              <div className="flex items-center gap-4 pt-0.5">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name={`detail-prep-${selectedFoodDetail.id}`}
+                    checked={prepChoice === "regular"}
+                    onChange={() => setPrepChoice("regular")}
+                  />
+                  <span>Regular / Non-Jain</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name={`detail-prep-${selectedFoodDetail.id}`}
+                    checked={prepChoice === "jain"}
+                    onChange={() => setPrepChoice("jain")}
+                  />
+                  <span className="font-semibold text-emerald-700">Jain</span>
+                </label>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Quantity and Add CTA */}

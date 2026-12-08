@@ -55,6 +55,7 @@ export function StudentView() {
     studentUniversities,
     canteens,
     foods,
+    canteenCategories,
     cart,
     cartCount,
     cartSubtotal,
@@ -321,11 +322,7 @@ export function StudentView() {
                 <div className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-2xs [scrollbar-width:none]">
                   {[
                     { label: "All", emoji: "" },
-                    { label: "Breakfast", emoji: "🥞" },
-                    { label: "Snacks", emoji: "🥪" },
-                    { label: "Meals", emoji: "🍛" },
-                    { label: "Drinks", emoji: "🥤" },
-                    { label: "Desserts", emoji: "🍰" },
+                    ...canteenCategories.map((c) => ({ label: c.name, emoji: "" })),
                   ].map((cat) => (
                     <button
                       key={cat.label}
