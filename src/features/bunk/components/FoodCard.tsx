@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Clock, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useBunk } from "../state";
 import type { FoodItem } from "../types";
@@ -13,6 +14,8 @@ interface FoodCardProps {
 
 export function FoodCard({ food, className }: FoodCardProps) {
   const { cart, addToCart, updateCartQuantity, setSelectedFoodDetail, canteens } = useBunk();
+  const [jainPromptOpen, setJainPromptOpen] = useState(false);
+  const [prepChoice, setPrepChoice] = useState<"regular" | "jain">("regular");
   const quantityInCart = cart[food.id] || 0;
   const canteen = canteens.find((c) => c.id === food.canteenId);
   const isCanteenSuspended =
@@ -47,9 +50,30 @@ export function FoodCard({ food, className }: FoodCardProps) {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
+              {food.foodType === "veg" && (
+                <span
+                  title="Vegetarian"
+                  className="inline-flex size-3.5 items-center justify-center rounded-xs border border-emerald-600"
+                >
+                  <span className="size-1.5 rounded-full bg-emerald-600" />
+                </span>
+              )}
+              {food.foodType === "nonVeg" && (
+                <span
+                  title="Non-Vegetarian"
+                  className="inline-flex size-3.5 items-center justify-center rounded-xs border border-amber-800"
+                >
+                  <span className="size-1.5 rounded-full bg-amber-800" />
+                </span>
+              )}
               <h3 className="text-sm font-bold tracking-tight text-foreground truncate group-hover:text-primary transition-colors">
                 {food.name}
               </h3>
+              {food.foodType === "veg" && food.jainAvailable && (
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 border border-emerald-500/25">
+                  Jain Available
+                </span>
+              )}
             </div>
             {canteen?.name && (
               <p className="text-[11px] font-semibold text-primary/90 truncate mt-0.5">
@@ -122,7 +146,12 @@ export function FoodCard({ food, className }: FoodCardProps) {
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
-              addToCart(food.id);
+              if (food.foodType === "veg" && food.jainAvailable) {
+                setPrepChoice("regular");
+                setJainPromptOpen(true);
+              } else {
+                addToCart(food.id);
+              }
             }}
             aria-label={`Add ${food.name} to cart`}
             className="h-7 px-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-xs active:scale-95 transition-all"
@@ -132,6 +161,51 @@ export function FoodCard({ food, className }: FoodCardProps) {
           </Button>
         )}
       </div>
+
+      <Dialog open={jainPromptOpen} onOpenChange={setJainPromptOpen}>
+        <DialogContent className="max-w-xs rounded-2xl p-4">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold">
+              Preparation Preference — {food.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2.5 text-xs pt-1">
+            <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-border p-2.5">
+              <input
+                type="radio"
+                name={`prep-${food.id}`}
+                checked={prepChoice === "regular"}
+                onChange={() => setPrepChoice("regular")}
+              />
+              <span className="font-semibold">Regular / Non-Jain</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-border p-2.5">
+              <input
+                type="radio"
+                name={`prep-${food.id}`}
+                checked={prepChoice === "jain"}
+                onChange={() => setPrepChoice("jain")}
+              />
+              <span className="font-semibold text-emerald-700">Jain</span>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setJainPromptOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  addToCart(food.id);
+                  setJainPromptOpen(false);
+                }}
+              >
+                Add to Cart
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </article>
   );
 }
