@@ -1,3 +1,4 @@
+import { initiateRazorpayCheckout } from "@/features/payments/razorpayService";
 import React, {
   createContext,
   useContext,
@@ -976,6 +977,32 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     const createdOrders: Order[] = [];
 
     try {
+      if (paymentMethod !== "CASH") {
+        let totalInr = 0;
+        for (const cId of canteenIds) {
+          const subCart = cartByCanteen[cId]!;
+          const targetCanteen = canteens.find((c) => c.id === cId) || activeCanteen;
+          const validation = validateCartAndCalculateTotals(subCart, foods, targetCanteen);
+          if (!validation.isValid) {
+            setPaymentState("failed");
+            toast.error(validation.error || "Order validation failed. Please check cart items.");
+            return false;
+          }
+          totalInr += validation.total;
+        }
+
+        await initiateRazorpayCheckout({
+          amountInr: totalInr,
+          customerUid: auth.currentUser?.uid,
+          universityId: targetUnivId,
+          canteenId: canteenIds[0] || "",
+          prefill: {
+            name: currentUser?.displayName || "",
+            email: currentUser?.email || "",
+          },
+        });
+      }
+
       for (let idx = 0; idx < canteenIds.length; idx++) {
         const cId = canteenIds[idx]!;
         const subCart = cartByCanteen[cId]!;
