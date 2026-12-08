@@ -143,21 +143,6 @@ export function StudentView() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={selectedUniversityId}
-                onValueChange={setSelectedUniversityId}
-              >
-                <SelectTrigger className="h-8.5 w-44 rounded-lg border-border/70 bg-card text-xs font-semibold shadow-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {universities.map((u) => (
-                    <SelectItem key={u.id} value={u.id} className="text-xs">
-                      {u.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               {studentUniversities.length > 1 ? (
                 <Select
                   value={selectedUniversityId}
@@ -205,6 +190,17 @@ export function StudentView() {
               </Select>
             </div>
           </div>
+
+          {/* All Canteens Closed Banner */}
+          {activeCampusCanteens.length > 0 &&
+            !activeCampusCanteens.some((c) => getCanteenOrderingStatus(c).canOrder) && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 flex items-center gap-2.5 shadow-2xs">
+                <AlertCircle className="size-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>All canteens are currently closed.</strong> You can browse approved canteens and their operating hours, but new orders cannot be placed right now.
+                </span>
+              </div>
+            )}
 
           {/* Unavailable / Temporarily Closed / Outside Hours Alert Banner for Student */}
           {activeCanteen && !getCanteenOrderingStatus(activeCanteen).canOrder && (

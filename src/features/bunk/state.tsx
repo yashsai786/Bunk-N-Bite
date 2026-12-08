@@ -34,6 +34,7 @@ import {
   subscribeToCanteens,
   subscribeToCanteenRequests,
   toggleCanteenOperationalStatusInDb,
+  getCanteenOrderingStatus,
 } from "@/features/canteens/services/canteenService";
 import {
   createFoodItemInDb,
@@ -449,10 +450,14 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   // Synchronize canteen selection whenever active university changes
   useEffect(() => {
     if (selectedUniversityId) {
-      const validCanteens = canteens.filter((c) => c.universityId === selectedUniversityId);
-      if (validCanteens.length > 0) {
-        if (selectedCanteenId !== "ALL" && !validCanteens.some((c) => c.id === selectedCanteenId)) {
-          if (validCanteens[0]?.id) setSelectedCanteenIdState(validCanteens[0].id);
+      const visibleCanteens = canteens.filter(
+        (c) => c.universityId === selectedUniversityId && getCanteenOrderingStatus(c).visibleToStudents
+      );
+      if (visibleCanteens.length > 0) {
+        if (selectedCanteenId !== "ALL" && !visibleCanteens.some((c) => c.id === selectedCanteenId)) {
+          const firstOpen = visibleCanteens.find((c) => getCanteenOrderingStatus(c).canOrder);
+          const defaultId = firstOpen?.id || visibleCanteens[0]?.id || "";
+          if (defaultId) setSelectedCanteenIdState(defaultId);
         }
       } else {
         setSelectedCanteenIdState("");
