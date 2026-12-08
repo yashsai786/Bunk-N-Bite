@@ -138,7 +138,11 @@ export function UniversityView() {
   const [canteenToSuspend, setCanteenToSuspend] = useState<Canteen | null>(null);
   const [isUpdatingCanteenId, setIsUpdatingCanteenId] = useState<string | null>(null);
 
-  const handleToggleOperational = async (target: Canteen, newStatus: "Active" | "Suspended") => {
+  const handleToggleOperational = async (
+    target: Canteen,
+    newStatus: "Active" | "Suspended" | "On Hold" | "Rejected"
+  ) => {
+    if (!activeUniv || target.universityId !== activeUniv.id) return;
     setIsUpdatingCanteenId(target.id);
     try {
       await toggleCanteenOperationalStatus(target.id, newStatus);
@@ -530,8 +534,11 @@ export function UniversityView() {
             /* Compact Canteens Table / Cards with Operational Toggle */
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {filteredCanteens.map((canteen) => {
+                const opStatus = canteen.operationalStatus;
+                const isOnHold = opStatus === "On Hold";
+                const isRejected = opStatus === "Rejected";
                 const isSuspended =
-                  canteen.operationalStatus === "Suspended" || canteen.status === "Closed";
+                  opStatus === "Suspended" || isOnHold || isRejected || canteen.status === "Closed";
 
                 return (
                   <div
@@ -564,7 +571,15 @@ export function UniversityView() {
                           </div>
                         </div>
                         <div className="flex flex-col items-end gap-1">
-                          {isSuspended ? (
+                          {isOnHold ? (
+                            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-600 border border-amber-500/25">
+                              ON HOLD
+                            </span>
+                          ) : isRejected ? (
+                            <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 border border-rose-500/25">
+                              REJECTED
+                            </span>
+                          ) : isSuspended ? (
                             <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 border border-rose-500/25">
                               SUSPENDED
                             </span>
@@ -590,24 +605,51 @@ export function UniversityView() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2 text-[11px] text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          Ordering:
-                        </span>
-                        <CanteenOperationalToggle
-                          canteen={canteen}
-                          disabled={isUpdatingCanteenId === canteen.id}
-                          onToggle={(target) => {
-                            const currentlySuspended =
-                              target.operationalStatus === "Suspended" || target.status === "Closed";
-                            if (currentlySuspended) {
-                              handleToggleOperational(target, "Active");
-                            } else {
-                              setCanteenToSuspend(target);
-                            }
-                          }}
-                        />
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2 text-[11px] text-muted-foreground">
+                      <div className="flex items-center gap-1.5">
+                        {isSuspended ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isUpdatingCanteenId === canteen.id}
+                            onClick={() => handleToggleOperational(canteen, "Active")}
+                            className="h-6 px-2 text-[10px] font-semibold text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10"
+                          >
+                            Reactivate
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isUpdatingCanteenId === canteen.id}
+                              onClick={() => handleToggleOperational(canteen, "On Hold")}
+                              className="h-6 px-2 text-[10px] font-semibold text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                            >
+                              Put on Hold
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isUpdatingCanteenId === canteen.id}
+                              onClick={() => handleToggleOperational(canteen, "Rejected")}
+                              className="h-6 px-2 text-[10px] font-semibold text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                            >
+                              Reject
+                            </Button>
+                          </>
+                        )}
+                        {isOnHold && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isUpdatingCanteenId === canteen.id}
+                            onClick={() => handleToggleOperational(canteen, "Rejected")}
+                            className="h-6 px-2 text-[10px] font-semibold text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                          >
+                            Reject
+                          </Button>
+                        )}
                       </div>
                       <span className="text-[11px] font-medium">{canteen.openingHours}</span>
                     </div>

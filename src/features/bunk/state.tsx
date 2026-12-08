@@ -109,7 +109,7 @@ interface BunkContextType {
   canteenRequests: CanteenRequest[];
   approveCanteenRequest: (requestId: string) => Promise<void>;
   rejectCanteenRequest: (requestId: string) => Promise<void>;
-  toggleCanteenOperationalStatus: (canteenId: string, nextStatus: "Active" | "Suspended") => Promise<void>;
+  toggleCanteenOperationalStatus: (canteenId: string, nextStatus: "Active" | "Suspended" | "On Hold" | "Rejected") => Promise<void>;
 
   foods: FoodItem[];
   addFoodItem: (item: Omit<FoodItem, "id">) => Promise<void>;
@@ -641,12 +641,16 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
 
   const toggleCanteenOperationalStatus = async (
     canteenId: string,
-    nextStatus: "Active" | "Suspended"
+    nextStatus: "Active" | "Suspended" | "On Hold" | "Rejected"
   ) => {
     try {
       await toggleCanteenOperationalStatusInDb(canteenId, nextStatus);
       if (nextStatus === "Active") {
         toast.success("Canteen activated and operational.");
+      } else if (nextStatus === "On Hold") {
+        toast.warning("Canteen put on hold. Hidden from students and new orders disabled.");
+      } else if (nextStatus === "Rejected") {
+        toast.warning("Canteen rejected. Hidden from students and new orders disabled.");
       } else {
         toast.warning("Canteen suspended. Ordering disabled for students & visitors.");
       }

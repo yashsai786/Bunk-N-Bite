@@ -88,15 +88,22 @@ export function StudentView() {
   const activeCanteen =
     canteens.find((c) => c.id === selectedCanteenId) || canteens[0];
 
-  const campusCanteenIds = canteens
-    .filter((c) => c.universityId === selectedUniversityId)
-    .map((c) => c.id);
+  const isCanteenActive = (c: typeof canteens[number]) =>
+    c.operationalStatus !== "On Hold" &&
+    c.operationalStatus !== "Rejected" &&
+    c.operationalStatus !== "Suspended" &&
+    c.status !== "Closed";
+
+  const activeCampusCanteens = canteens.filter(
+    (c) => c.universityId === selectedUniversityId && isCanteenActive(c)
+  );
+  const campusCanteenIds = activeCampusCanteens.map((c) => c.id);
 
   const filteredFoods = foods.filter((f) => {
     const matchCanteen =
       selectedCanteenId === "ALL"
         ? campusCanteenIds.includes(f.canteenId)
-        : !selectedCanteenId || f.canteenId === selectedCanteenId;
+        : campusCanteenIds.includes(f.canteenId) && f.canteenId === selectedCanteenId;
     const matchCategory =
       categoryFilter === "All" || f.category === categoryFilter;
     const matchSearch = f.name
@@ -194,9 +201,7 @@ export function StudentView() {
                   <SelectItem value="ALL" className="text-xs font-semibold">
                     All Canteens
                   </SelectItem>
-                  {canteens
-                    .filter((c) => c.universityId === selectedUniversityId)
-                    .map((c) => (
+                  {activeCampusCanteens.map((c) => (
                       <SelectItem key={c.id} value={c.id} className="text-xs">
                         {c.name}
                       </SelectItem>
@@ -206,12 +211,19 @@ export function StudentView() {
             </div>
           </div>
 
-          {/* Suspended Alert Banner for Student */}
-          {(activeCanteen?.operationalStatus === "Suspended" || activeCanteen?.status === "Closed") && (
+          {/* Suspended / On Hold / Rejected Alert Banner for Student */}
+          {activeCanteen && !isCanteenActive(activeCanteen) && (
             <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 flex items-center gap-2.5 shadow-2xs">
               <AlertCircle className="size-4 shrink-0 text-rose-600" />
               <span>
-                <strong>Canteen Temporarily Suspended:</strong> {activeCanteen?.name || "This canteen"} is currently suspended by campus management. New orders cannot be placed.
+                <strong>
+                  {activeCanteen.operationalStatus === "On Hold"
+                    ? "Canteen On Hold:"
+                    : activeCanteen.operationalStatus === "Rejected"
+                    ? "Canteen Unavailable:"
+                    : "Canteen Temporarily Suspended:"}
+                </strong>{" "}
+                {activeCanteen.name || "This canteen"} is currently unavailable for ordering. New orders cannot be placed.
               </span>
             </div>
           )}

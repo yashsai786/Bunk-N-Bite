@@ -117,7 +117,22 @@ export async function submitCanteenRequestWithCampusCode(data: {
     }
   }
 
+  const cleanEmail = data.email.trim().toLowerCase();
   const reqRef = ref(db, "canteenRequests");
+  const existingReqSnap = await get(reqRef);
+  if (existingReqSnap.exists()) {
+    const val = existingReqSnap.val() as Record<string, CanteenRequest>;
+    const duplicate = Object.entries(val).find(
+      ([, r]) =>
+        r.email?.trim().toLowerCase() === cleanEmail &&
+        r.universityId === campus.universityId &&
+        (r.status === "Pending" || r.status === "Approved")
+    );
+    if (duplicate) {
+      return duplicate[0];
+    }
+  }
+
   const newRef = push(reqRef);
   const id = newRef.key!;
 
@@ -150,8 +165,38 @@ export async function approveCanteenRequestInDb(
   requestId: string,
   request: CanteenRequest
 ): Promise<void> {
-  const canteenId = `canteen-${Date.now()}`;
   const cleanEmail = request.email.trim().toLowerCase();
+
+  // Reuse canonical canteenId if already assigned or if a canteen for this owner+campus exists
+  let canteenId = request.canteenId;
+  let existingCanteen: Partial<Canteen> | null = null;
+
+  if (canteenId) {
+    const snap = await get(ref(db, `canteens/${canteenId}`));
+    if (snap.exists()) {
+      existingCanteen = snap.val();
+    }
+  }
+
+  if (!existingCanteen) {
+    const canteensSnap = await get(ref(db, "canteens"));
+    if (canteensSnap.exists()) {
+      const allCanteens = canteensSnap.val() as Record<string, Canteen>;
+      const match = Object.entries(allCanteens).find(
+        ([, c]) =>
+          c.ownerEmail?.trim().toLowerCase() === cleanEmail &&
+          c.universityId === request.universityId
+      );
+      if (match) {
+        canteenId = match[0];
+        existingCanteen = match[1];
+      }
+    }
+  }
+
+  if (!canteenId) {
+    canteenId = `canteen-${Date.now()}`;
+  }
 
   // 1. Update request status with assigned canteenId
   await update(ref(db, `canteenRequests/${requestId}`), {
@@ -159,24 +204,38 @@ export async function approveCanteenRequestInDb(
     canteenId,
   });
 
-  // 2. Create the canteen record
-  const newCanteen: Canteen = {
-    id: canteenId,
-    name: request.canteenName,
-    universityId: request.universityId,
-    universityName: request.universityName,
-    owner: request.ownerName,
-    ownerEmail: cleanEmail,
-    phone: request.phone,
-    status: "Open",
-    operationalStatus: "Active",
-    items: 0,
-    orders: 0,
-    openingHours: "08:30 AM – 08:00 PM",
-    counterLocation: "Food Court Counter",
-  };
+  // 2. Update existing canteen record or create a new one
+  if (existingCanteen) {
+    await update(
+      ref(db, `canteens/${canteenId}`),
+      cleanForFirebase({
+        name: request.canteenName,
+        owner: request.ownerName,
+        ownerEmail: cleanEmail,
+        phone: request.phone,
+        status: "Open",
+        operationalStatus: "Active",
+      })
+    );
+  } else {
+    const newCanteen: Canteen = {
+      id: canteenId,
+      name: request.canteenName,
+      universityId: request.universityId,
+      universityName: request.universityName,
+      owner: request.ownerName,
+      ownerEmail: cleanEmail,
+      phone: request.phone,
+      status: "Open",
+      operationalStatus: "Active",
+      items: 0,
+      orders: 0,
+      openingHours: "08:30 AM – 08:00 PM",
+      counterLocation: "Food Court Counter",
+    };
 
-  await set(ref(db, `canteens/${canteenId}`), cleanForFirebase(newCanteen));
+    await set(ref(db, `canteens/${canteenId}`), cleanForFirebase(newCanteen));
+  }
 
   // 3. Grant pre-approved Canteen Owner role
   try {
@@ -212,12 +271,12 @@ export async function approveCanteenRequestInDb(
 }
 
 /**
- * Toggle Canteen Operational Status (Active <-> Suspended)
+ * Update Canteen Operational Status (Active / On Hold / Rejected / Suspended)
  * Controlled exclusively by University Admin for this campus.
  */
 export async function toggleCanteenOperationalStatusInDb(
   canteenId: string,
-  nextOperationalStatus: "Active" | "Suspended"
+  nextOperationalStatus: "Active" | "Suspended" | "On Hold" | "Rejected"
 ): Promise<void> {
   await update(ref(db, `canteens/${canteenId}`), {
     operationalStatus: nextOperationalStatus,

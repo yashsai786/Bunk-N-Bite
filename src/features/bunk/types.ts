@@ -43,7 +43,7 @@ export interface Canteen {
   ownerEmail: string;
   phone: string;
   status: CanteenStatus;
-  operationalStatus?: "Active" | "Suspended";
+  operationalStatus?: "Active" | "Suspended" | "On Hold" | "Rejected";
   items: number;
   orders: number;
   openingHours: string;
@@ -62,6 +62,7 @@ export interface CanteenRequest {
   cuisine: string;
   date: string;
   status: "Pending" | "Approved" | "Rejected";
+  canteenId?: string;
 }
 
 export interface FoodItem {
