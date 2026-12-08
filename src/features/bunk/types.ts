@@ -91,6 +91,9 @@ export interface CanteenCategory {
   createdAt?: number;
 }
 
+export type FoodType = "veg" | "nonVeg";
+export type PreparationPreference = "jain" | "regular";
+
 export interface FoodItem {
   id: number;
   canteenId: string;
@@ -103,6 +106,8 @@ export interface FoodItem {
   prepTime: string;
   description: string;
   isVeg: boolean;
+  foodType?: FoodType | undefined;
+  jainAvailable?: boolean | undefined;
 }
 
 export interface CartItem {
@@ -115,6 +120,8 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price: number;
+  foodType?: FoodType | undefined;
+  preparationPreference?: PreparationPreference | undefined;
 }
 
 export type PaymentMethod = "UPI" | "Cards" | "Net Banking" | "CASH";

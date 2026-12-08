@@ -57,7 +57,7 @@ import {
   updateCanteenAvailabilityInDb,
   updateCanteenOperatingHoursInDb,
 } from "@/features/canteens/services/canteenService";
-import type { CanteenCategory, DayOfWeek, FoodItem, OperatingSchedule, Order, OrderStatus } from "../types";
+import type { CanteenCategory, DayOfWeek, FoodItem, FoodType, OperatingSchedule, Order, OrderStatus } from "../types";
 
 export function CanteenView() {
   const {
@@ -93,6 +93,8 @@ export function CanteenView() {
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [editingCategoryName, setEditingCategoryName] = useState("");
   const [isRenamingCategory, setIsRenamingCategory] = useState(false);
+  const [itemFoodType, setItemFoodType] = useState<FoodType | "">("");
+  const [itemJainAvailable, setItemJainAvailable] = useState(false);
   const [orderCustomerType, setOrderCustomerType] = useState<string>("All");
 
   // Menu filter & search
@@ -208,6 +210,8 @@ export function CanteenView() {
     setItemPrep("10 min");
     setItemDesc("");
     setItemAvailable(true);
+    setItemFoodType("");
+    setItemJainAvailable(false);
     setItemFormError("");
     setIsItemModalOpen(true);
   };
@@ -221,6 +225,8 @@ export function CanteenView() {
     setItemPrep(item.prepTime);
     setItemDesc(item.description);
     setItemAvailable(item.available);
+    setItemFoodType(item.foodType || "");
+    setItemJainAvailable(item.foodType === "veg" ? !!item.jainAvailable : false);
     setItemFormError("");
     setIsItemModalOpen(true);
   };
@@ -236,6 +242,11 @@ export function CanteenView() {
       return;
     }
 
+    if (!itemFoodType) {
+      setItemFormError("Please select Food Type (Veg or Non-Veg).");
+      return;
+    }
+
     if (editingItem) {
       updateFoodItem(editingItem.id, {
         name: itemName.trim(),
@@ -245,6 +256,9 @@ export function CanteenView() {
         prepTime: itemPrep || "10 min",
         description: itemDesc.trim(),
         available: itemAvailable,
+        foodType: itemFoodType,
+        isVeg: itemFoodType === "veg",
+        jainAvailable: itemFoodType === "veg" ? itemJainAvailable : false,
       });
     } else {
       addFoodItem({
@@ -257,7 +271,9 @@ export function CanteenView() {
         available: itemAvailable,
         prepTime: itemPrep || "10 min",
         description: itemDesc.trim() || "Freshly prepared dining item.",
-        isVeg: true,
+        isVeg: itemFoodType === "veg",
+        foodType: itemFoodType,
+        jainAvailable: itemFoodType === "veg" ? itemJainAvailable : false,
       });
     }
 
@@ -1402,6 +1418,43 @@ export function CanteenView() {
                 checked={itemAvailable}
                 onCheckedChange={setItemAvailable}
               />
+            </div>
+
+            <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3">
+              <Label className="text-xs font-semibold">Food Type *</Label>
+              <div className="flex items-center gap-4">
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                  <input
+                    type="radio"
+                    name="item-food-type"
+                    checked={itemFoodType === "veg"}
+                    onChange={() => setItemFoodType("veg")}
+                  />
+                  <span>Veg</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                  <input
+                    type="radio"
+                    name="item-food-type"
+                    checked={itemFoodType === "nonVeg"}
+                    onChange={() => {
+                      setItemFoodType("nonVeg");
+                      setItemJainAvailable(false);
+                    }}
+                  />
+                  <span>Non-Veg</span>
+                </label>
+              </div>
+              {itemFoodType === "veg" && (
+                <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={itemJainAvailable}
+                    onChange={(e) => setItemJainAvailable(e.target.checked)}
+                  />
+                  <span>Jain option available</span>
+                </label>
+              )}
             </div>
 
             {itemFormError && (
