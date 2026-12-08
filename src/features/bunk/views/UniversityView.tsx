@@ -436,7 +436,7 @@ export function UniversityView() {
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-[11px] font-bold text-muted-foreground uppercase">
-                      <th className="py-2.5 px-3">Order ID</th>
+                      <th className="py-2.5 px-3">Token</th>
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-3">Canteen</th>
                       <th className="py-2.5 px-3">Ordered Items</th>
@@ -447,9 +447,9 @@ export function UniversityView() {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {univOrders.slice(0, 5).map((order) => (
-                      <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                      <tr key={order.tokenNumber} className="hover:bg-muted/30 transition-colors">
                         <td className="py-2.5 px-3 font-bold text-foreground">
-                          {order.id} <span className="font-mono text-[10px] text-muted-foreground">({order.tokenNumber})</span>
+                          {order.tokenNumber}
                         </td>
                         <td className="py-2.5 px-3 font-medium text-foreground">
                           {order.customer}
@@ -787,7 +787,7 @@ export function UniversityView() {
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-[11px] font-bold text-muted-foreground uppercase">
-                      <th className="py-2.5 px-3">Order ID</th>
+                      <th className="py-2.5 px-3">Token</th>
                       <th className="py-2.5 px-3">Time</th>
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-3">Canteen</th>
@@ -799,9 +799,9 @@ export function UniversityView() {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                      <tr key={order.tokenNumber} className="hover:bg-muted/30 transition-colors">
                         <td className="py-2.5 px-3 font-bold text-foreground">
-                          {order.id}
+                          {order.tokenNumber}
                         </td>
                         <td className="py-2.5 px-3 text-muted-foreground">
                           {order.placedAt}
@@ -1218,7 +1218,7 @@ export function UniversityView() {
               <DialogHeader className="text-left border-b border-border/60 pb-2.5">
                 <div className="flex items-center justify-between">
                   <DialogTitle className="text-base font-bold text-foreground">
-                    Order {selectedOrderForDetail.id}
+                    Token {selectedOrderForDetail.tokenNumber}
                   </DialogTitle>
                   <StatusBadge status={selectedOrderForDetail.status} />
                 </div>

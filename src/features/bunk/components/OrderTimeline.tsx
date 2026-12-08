@@ -57,7 +57,7 @@ export function OrderTimeline({ order }: { order: Order }) {
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:bg-muted/80 transition-colors"
               title="Copy Order ID"
             >
-              <span>Order ID: {order.id}</span>
+              <span>Token #{order.tokenNumber}</span>
               <Copy className="size-3 text-muted-foreground" />
             </button>
           </div>

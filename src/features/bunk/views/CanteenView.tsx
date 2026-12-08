@@ -544,7 +544,7 @@ export function CanteenView() {
                   const action = getNextAction(order.status);
                   return (
                     <div
-                      key={order.id}
+                      key={order.tokenNumber}
                       className="flex flex-col justify-between rounded-lg border border-border/80 bg-background/50 p-3 shadow-2xs hover:border-primary/40 transition-colors"
                     >
                       <div>
@@ -552,7 +552,7 @@ export function CanteenView() {
                         <div className="flex items-center justify-between border-b border-border/50 pb-2">
                           <div className="flex items-center gap-1.5">
                             <span className="font-extrabold text-foreground text-sm">
-                              {order.id}
+                              {order.tokenNumber}
                             </span>
                             <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground">
                               {order.tokenNumber}
@@ -735,7 +735,7 @@ export function CanteenView() {
                 const action = getNextAction(order.status);
                 return (
                   <div
-                    key={order.id}
+                    key={order.tokenNumber}
                     className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-2xs hover:border-primary/40 transition-colors"
                   >
                     {/* Left: ID, token, time, customer */}
@@ -747,7 +747,7 @@ export function CanteenView() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-black text-foreground">
-                            {order.id}
+                            {order.tokenNumber}
                           </span>
                           <span className="rounded bg-muted px-1.5 py-0.2 text-[10px] font-semibold text-muted-foreground">
                             {order.customerRole}

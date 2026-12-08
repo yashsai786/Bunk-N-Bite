@@ -846,7 +846,7 @@ export function StudentView() {
             ) : (
               filteredHistory.map((order) => (
                 <div
-                  key={order.id}
+                  key={order.tokenNumber}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-2xs hover:border-primary/40 transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -856,7 +856,7 @@ export function StudentView() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-foreground text-sm">
-                          {order.id}
+                          {order.tokenNumber}
                         </span>
                         <span className="text-[11px] text-muted-foreground">
                           {order.placedAt} • {order.canteenName}
