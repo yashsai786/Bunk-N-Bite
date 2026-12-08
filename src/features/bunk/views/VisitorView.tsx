@@ -58,6 +58,8 @@ export function VisitorView() {
 
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [visitorSearch, setVisitorSearch] = useState("");
+  const [dietFilter, setDietFilter] = useState<"All" | "veg" | "nonVeg">("All");
+  const [jainFilter, setJainFilter] = useState<"All" | "jain" | "regular">("All");
   const [guestPaymentMethod, setGuestPaymentMethod] = useState<"UPI" | "Cards" | "Net Banking">("UPI");
 
   const activeUniv = universities.find((u) => u.id === selectedUniversityId);
@@ -255,6 +257,41 @@ export function VisitorView() {
                     placeholder="Search menu..."
                     className="h-8.5 rounded-lg pl-8 text-xs bg-card"
                   />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-[11px] font-semibold">
+                  {(["All", "veg", "nonVeg"] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setDietFilter(opt)}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        dietFilter === opt
+                          ? "bg-primary text-primary-foreground font-bold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {opt === "All" ? "All" : opt === "veg" ? "Veg" : "Non-Veg"}
+                    </button>
+                  ))}
+                </div>
+                <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-[11px] font-semibold">
+                  {(["All", "jain", "regular"] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setJainFilter(opt)}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        jainFilter === opt
+                          ? "bg-primary text-primary-foreground font-bold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {opt === "All" ? "All" : opt === "jain" ? "Jain" : "Non-Jain"}
+                    </button>
+                  ))}
                 </div>
               </div>
 
