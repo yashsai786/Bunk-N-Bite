@@ -1,5 +1,4 @@
 export interface RazorpayCheckoutResult {
-  razorpay_order_id: string;
   razorpay_payment_id: string;
 }
 
@@ -24,44 +23,35 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export async function initiateRazorpayCheckout(params: {
   amountInr: number;
-  customerUid?: string | undefined;
-  universityId: string;
-  canteenId: string;
   prefill?: {
     name?: string | undefined;
     email?: string | undefined;
     contact?: string | undefined;
   };
 }): Promise<RazorpayCheckoutResult> {
+  const key = import.meta.env["VITE_RAZORPAY_KEY_ID"];
+  if (!key) {
+    throw new Error("Razorpay Test Key ID (VITE_RAZORPAY_KEY_ID) is not configured.");
+  }
+
   const loaded = await loadRazorpayScript();
   if (!loaded) {
     throw new Error("Could not load Razorpay Checkout. Please check your internet connection.");
   }
 
-  const createRes = await fetch("/api/razorpay/create-order", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amountInr: params.amountInr,
-      customerUid: params.customerUid || "",
-      universityId: params.universityId,
-      canteenId: params.canteenId,
-    }),
-  });
-
-  const orderData = await createRes.json();
-  if (!createRes.ok || !orderData?.orderId) {
-    throw new Error(orderData?.error || "Failed to initiate Razorpay payment.");
-  }
-
   return new Promise((resolve, reject) => {
     const options = {
-      key: orderData.keyId || "rzp_test_SaESeZ2yq0rqPc",
-      amount: orderData.amount,
-      currency: orderData.currency || "INR",
+      key,
+      amount: Math.round(params.amountInr * 100),
+      currency: "INR",
       name: "Bunk N Bite",
       description: "Order Payment",
-      order_id: orderData.orderId,
+      handler: function (response: any) {
+        console.log("Payment ID:", response.razorpay_payment_id);
+        resolve({
+          razorpay_payment_id: response.razorpay_payment_id,
+        });
+      },
       prefill: {
         name: params.prefill?.name || "",
         email: params.prefill?.email || "",
@@ -69,30 +59,6 @@ export async function initiateRazorpayCheckout(params: {
       },
       theme: {
         color: "#6366f1",
-      },
-      handler: async (response: any) => {
-        try {
-          const verifyRes = await fetch("/api/razorpay/verify-payment", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          });
-          const verifyData = await verifyRes.json();
-          if (!verifyRes.ok || !verifyData?.verified) {
-            reject(new Error(verifyData?.error || "Payment verification failed."));
-            return;
-          }
-          resolve({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-          });
-        } catch (err: any) {
-          reject(new Error(err?.message || "Payment verification failed."));
-        }
       },
       modal: {
         ondismiss: () => {

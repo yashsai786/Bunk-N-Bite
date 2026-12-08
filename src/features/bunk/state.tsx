@@ -991,16 +991,16 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           totalInr += validation.total;
         }
 
-        await initiateRazorpayCheckout({
+        const rzpResult = await initiateRazorpayCheckout({
           amountInr: totalInr,
-          customerUid: auth.currentUser?.uid,
-          universityId: targetUnivId,
-          canteenId: canteenIds[0] || "",
           prefill: {
             name: currentUser?.displayName || "",
             email: currentUser?.email || "",
           },
         });
+        setPaymentState("idle");
+        toast.info(`Test Payment ID: ${rzpResult.razorpay_payment_id}. Server-side verification is required before confirming orders.`);
+        return false;
       }
 
       for (let idx = 0; idx < canteenIds.length; idx++) {
