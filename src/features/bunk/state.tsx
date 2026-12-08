@@ -60,7 +60,9 @@ import {
 } from "@/features/orders/services/orderService";
 import { initializeDatabaseIfEmpty } from "@/lib/firebase/seed";
 import { getDefaultTabForRole, getPathForTab, parsePathToTab } from "./routing";
+import { subscribeToCampusCategories } from "@/features/menu/services/categoryService";
 import type {
+  CampusCategory,
   Canteen,
   CanteenRequest,
   FoodItem,
@@ -116,6 +118,7 @@ interface BunkContextType {
   toggleCanteenOperationalStatus: (canteenId: string, nextStatus: "Active" | "Suspended" | "On Hold" | "Rejected") => Promise<void>;
 
   foods: FoodItem[];
+  campusCategories: CampusCategory[];
   addFoodItem: (item: Omit<FoodItem, "id">) => Promise<void>;
   updateFoodItem: (id: number, updates: Partial<FoodItem>) => Promise<void>;
   toggleFoodAvailability: (id: number) => Promise<void>;
@@ -334,6 +337,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   const [canteens, setCanteens] = useState<Canteen[]>([]);
   const [canteenRequests, setCanteenRequests] = useState<CanteenRequest[]>([]);
   const [foods, setFoods] = useState<FoodItem[]>([]);
+  const [campusCategories, setCampusCategories] = useState<CampusCategory[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [latestOrder, setLatestOrder] = useState<Order | null>(null);
   const [universityMembers, setUniversityMembers] = useState<UniversityStudentMember[]>([]);
@@ -674,6 +678,17 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       unsubOrders();
     };
   }, [isAuthLoading, currentUser?.uid, currentUser?.role, currentUser?.canteenId, currentUser?.universityId]);
+
+  useEffect(() => {
+    if (!selectedUniversityId) {
+      setCampusCategories([]);
+      return;
+    }
+    const unsubCats = subscribeToCampusCategories(selectedUniversityId, (cats) => {
+      setCampusCategories(cats);
+    });
+    return () => unsubCats();
+  }, [selectedUniversityId]);
 
   // Role is locked to authenticated profile; setRole is kept for interface compatibility
   const setRole = (_newRole: Role) => {
@@ -1157,6 +1172,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         rejectCanteenRequest,
         toggleCanteenOperationalStatus,
         foods,
+      campusCategories,
         addFoodItem,
         updateFoodItem,
         toggleFoodAvailability,

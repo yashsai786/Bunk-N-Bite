@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowRight,
@@ -54,7 +55,8 @@ import { EmptyState } from "../components/States";
 import { isUniversityActive } from "@/features/universities/services/universityService";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
-import type { Canteen, CanteenRequest, Order } from "../types";
+import { addCampusCategoryInDb, deleteCampusCategoryInDb } from "@/features/menu/services/categoryService";
+import type { CampusCategory, Canteen, CanteenRequest, Order } from "../types";
 
 function CanteenOperationalToggle({
   canteen,
@@ -112,6 +114,8 @@ export function UniversityView() {
     selectedUniversityId,
     universities,
     canteens,
+    campusCategories,
+    foods,
     canteenRequests,
     approveCanteenRequest,
     rejectCanteenRequest,
@@ -139,6 +143,10 @@ export function UniversityView() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [canteenToSuspend, setCanteenToSuspend] = useState<Canteen | null>(null);
   const [isUpdatingCanteenId, setIsUpdatingCanteenId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<CampusCategory | null>(null);
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
 
   const handleToggleOperational = async (
     target: Canteen,
@@ -291,6 +299,71 @@ export function UniversityView() {
                 <p className="pl-6 text-[11px] opacity-90">
                   Your campus has been temporarily placed on hold by the platform administrator. New customer orders are currently disabled. Please contact the platform administrator for further assistance.
                 </p>
+              )}
+            </div>
+          )}
+
+          {/* Campus Categories Management */}
+          {activeUniv && (
+            <div className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Campus Menu Categories</h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Manage dynamic categories available to canteens in {activeUniv.name}.
+                  </p>
+                </div>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newCategoryName.trim() || isSavingCategory) return;
+                    setIsSavingCategory(true);
+                    try {
+                      await addCampusCategoryInDb(activeUniv.id, newCategoryName, campusCategories);
+                      setNewCategoryName("");
+                      toast.success("Category added.");
+                    } catch (err: any) {
+                      toast.error(err?.message || "Failed to add category.");
+                    } finally {
+                      setIsSavingCategory(false);
+                    }
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <Input
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="New category name..."
+                    className="h-8 w-44 text-xs"
+                  />
+                  <Button type="submit" size="sm" disabled={isSavingCategory || !newCategoryName.trim()} className="h-8 text-xs font-bold">
+                    {isSavingCategory ? "Adding..." : "Add Category"}
+                  </Button>
+                </form>
+              </div>
+              {campusCategories.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No custom categories yet. Add a category above to customize your campus menu.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {campusCategories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-semibold"
+                    >
+                      <span>{cat.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setCategoryToDelete(cat)}
+                        className="text-rose-600 hover:text-rose-700 text-[11px] font-bold"
+                        title={`Delete ${cat.name}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
@@ -1348,6 +1421,34 @@ export function UniversityView() {
         universityId={selectedUniversityId || currentUser?.universityId || activeUniv?.id || ""}
         universityName={activeUniv?.name || currentUser?.universityName || "Campus"}
         adminUid={currentUser?.uid || "admin"}
+      />
+      <ConfirmModal
+        open={!!categoryToDelete}
+        onOpenChange={(open) => !open && setCategoryToDelete(null)}
+        title="Delete Category"
+        description={`Are you sure you want to delete "${categoryToDelete?.name}"?`}
+        confirmLabel={isDeletingCategory ? "Deleting..." : "Delete"}
+        isDestructive
+        onConfirm={async () => {
+          if (!categoryToDelete || !activeUniv) return;
+          setIsDeletingCategory(true);
+          try {
+            const campusCanteenIdSet = new Set(univCanteens.map((c) => c.id));
+            const campusFoods = foods.filter((f) => campusCanteenIdSet.has(f.canteenId));
+            await deleteCampusCategoryInDb(
+              activeUniv.id,
+              categoryToDelete.id,
+              categoryToDelete.name,
+              campusFoods
+            );
+            toast.success(`Category "${categoryToDelete.name}" deleted.`);
+            setCategoryToDelete(null);
+          } catch (err: any) {
+            toast.error(err?.message || "Failed to delete category.");
+          } finally {
+            setIsDeletingCategory(false);
+          }
+        }}
       />
     </div>
   );

@@ -84,12 +84,19 @@ export interface CanteenRequest {
   canteenId?: string;
 }
 
+export interface CampusCategory {
+  id: string;
+  universityId: string;
+  name: string;
+  createdAt?: number;
+}
+
 export interface FoodItem {
   id: number;
   canteenId: string;
   name: string;
   price: number;
-  category: "Breakfast" | "Snacks" | "Meals" | "Drinks" | "Desserts";
+  category: string;
   image: string;
   emoji?: string | undefined;
   available: boolean;
