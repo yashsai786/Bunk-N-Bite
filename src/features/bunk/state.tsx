@@ -1,6 +1,7 @@
 import React, {
   createContext,
   useContext,
+  useRef,
   useEffect,
   useMemo,
   useState,
@@ -150,6 +151,56 @@ interface BunkContextType {
   setActiveOrderIdToTrack: (id: string | null) => void;
 }
 
+interface StoredCart {
+  items: Record<number, number>;
+  canteenId?: string | undefined;
+  universityId?: string | undefined;
+}
+
+function getCartStorageKey(uid?: string): string {
+  return uid ? `bunk_n_bite_cart_user_${uid}` : "bunk_n_bite_cart_visitor";
+}
+
+function readCartFromStorage(key: string): StoredCart | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || typeof parsed.items !== "object" || parsed.items === null) {
+      return null;
+    }
+    const cleanItems: Record<number, number> = {};
+    for (const [k, v] of Object.entries(parsed.items)) {
+      const id = Number(k);
+      const qty = Number(v);
+      if (Number.isFinite(id) && Number.isFinite(qty) && qty > 0) {
+        cleanItems[id] = Math.floor(qty);
+      }
+    }
+    return {
+      items: cleanItems,
+      canteenId: typeof parsed.canteenId === "string" ? parsed.canteenId : undefined,
+      universityId: typeof parsed.universityId === "string" ? parsed.universityId : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCartToStorage(key: string, data: StoredCart): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    if (Object.keys(data.items).length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(data));
+    }
+  } catch {
+    // Ignore storage quota or unavailability errors
+  }
+}
+
 const BunkContext = createContext<BunkContextType | null>(null);
 
 export function BunkProvider({ children }: { children: React.ReactNode }) {
@@ -288,6 +339,30 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
 
   // Cart & UI State
   const [cart, setCart] = useState<Record<number, number>>({});
+  const cartOwnerKey = getCartStorageKey(currentUser?.uid);
+  const hydratedCartKeyRef = useRef<string | null>(null);
+
+  // Restore cart from localStorage when user identity changes
+  useEffect(() => {
+    hydratedCartKeyRef.current = null;
+    const saved = readCartFromStorage(cartOwnerKey);
+    if (saved && Object.keys(saved.items).length > 0) {
+      setCart(saved.items);
+    } else {
+      setCart({});
+    }
+    hydratedCartKeyRef.current = cartOwnerKey;
+  }, [cartOwnerKey]);
+
+  // Persist cart to localStorage on changes (only after hydration for current user)
+  useEffect(() => {
+    if (hydratedCartKeyRef.current !== cartOwnerKey) return;
+    writeCartToStorage(cartOwnerKey, {
+      items: cart,
+      canteenId: selectedCanteenId || undefined,
+      universityId: selectedUniversityId || undefined,
+    });
+  }, [cart, cartOwnerKey, selectedCanteenId, selectedUniversityId]);
   const [paymentState, setPaymentState] = useState<"idle" | "processing" | "success" | "failed">("idle");
   const [selectedFoodDetail, setSelectedFoodDetail] = useState<FoodItem | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
