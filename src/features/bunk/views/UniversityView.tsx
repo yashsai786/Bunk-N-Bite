@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Building2,
   Check,
@@ -50,6 +51,7 @@ import { ConfirmModal } from "../components/ConfirmModal";
 import { FoodEmojiBadge, getFoodEmoji } from "../components/FoodEmoji";
 import { MetricCard, MetricGrid } from "../components/MetricCard";
 import { EmptyState } from "../components/States";
+import { isUniversityActive } from "@/features/universities/services/universityService";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
 import type { Canteen, CanteenRequest, Order } from "../types";
@@ -266,11 +268,32 @@ export function UniversityView() {
                 </Button>
               </div>
 
+              {activeUniv && <StatusBadge status={activeUniv.status} />}
               <span className="rounded-md bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 {univCanteens.length} Canteens Online
               </span>
             </div>
           </div>
+
+          {activeUniv && !isUniversityActive(activeUniv) && (
+            <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 space-y-1 shadow-2xs">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                <span>
+                  {activeUniv.status === "On Hold"
+                    ? "Your campus is currently on hold."
+                    : activeUniv.status === "Pending" || activeUniv.status === "Review"
+                    ? "Your campus is awaiting platform administrator approval."
+                    : "Your campus is currently restricted by the platform administrator."}
+                </span>
+              </div>
+              {activeUniv.status === "On Hold" && (
+                <p className="pl-6 text-[11px] opacity-90">
+                  Your campus has been temporarily placed on hold by the platform administrator. New customer orders are currently disabled. Please contact the platform administrator for further assistance.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Compact Overview KPIs */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

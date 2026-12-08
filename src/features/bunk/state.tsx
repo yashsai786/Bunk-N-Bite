@@ -476,7 +476,9 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           }
           // Non-blocking legacy data migration only if owner admin (only owners have permission to scan /users)
           if (profile?.role === "owner") {
-            migrateLegacyUserData(firebaseUser.uid).catch(() => {});
+            if (profile?.role === "owner") {
+              migrateLegacyUserData(firebaseUser.uid).catch(() => { });
+            }
           }
         } catch (err) {
           console.error("Auth state synchronization error:", err);
@@ -601,8 +603,8 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         const enrolled = currentUser.universityId
           ? [currentUser.universityId]
           : Object.keys(currentUser.instituteMemberships || {}).filter(
-              (id) => currentUser.instituteMemberships?.[id]?.status === "active"
-            );
+            (id) => currentUser.instituteMemberships?.[id]?.status === "active"
+          );
         if (enrolled.length > 0 && !enrolled.includes(selectedUniversityId)) {
           setSelectedUniversityIdState(enrolled[0] || "");
         }
@@ -803,8 +805,8 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       next === "Preparing"
         ? "5-8 mins"
         : next === "Ready"
-        ? "Ready for Pickup"
-        : "Completed";
+          ? "Ready for Pickup"
+          : "Completed";
 
     try {
       await advanceOrderStatusInDb(orderId, next, estimatedTime);
