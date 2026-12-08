@@ -1,4 +1,4 @@
-import { ref, set, remove, onValue, type Unsubscribe } from "firebase/database";
+import { ref, set, update, remove, onValue, type Unsubscribe } from "firebase/database";
 import { db } from "@/lib/firebase";
 import type { CanteenCategory, FoodItem } from "@/features/bunk/types";
 
@@ -78,4 +78,36 @@ export async function deleteCanteenCategoryInDb(
   }
 
   await remove(ref(db, `canteenCategories/${canteenId}/${categoryId}`));
+}
+
+export async function renameCanteenCategoryInDb(
+  canteenId: string,
+  categoryId: string,
+  oldName: string,
+  rawNewName: string,
+  existingCategories: CanteenCategory[],
+  canteenFoods: FoodItem[]
+): Promise<void> {
+  const newName = rawNewName.trim();
+  if (!newName) {
+    throw new Error("Category name cannot be empty.");
+  }
+
+  const duplicate = existingCategories.some(
+    (c) => c.id !== categoryId && c.name.trim().toLowerCase() === newName.toLowerCase()
+  );
+  if (duplicate) {
+    throw new Error(`Category "${newName}" already exists for this canteen.`);
+  }
+
+  await update(ref(db, `canteenCategories/${canteenId}/${categoryId}`), {
+    name: newName,
+  });
+
+  const affectedFoods = canteenFoods.filter(
+    (f) => f.canteenId === canteenId && f.category.trim().toLowerCase() === oldName.trim().toLowerCase()
+  );
+  await Promise.all(
+    affectedFoods.map((f) => update(ref(db, `foods/${f.id}`), { category: newName }))
+  );
 }

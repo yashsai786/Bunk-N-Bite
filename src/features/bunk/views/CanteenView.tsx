@@ -47,7 +47,7 @@ import { useBunk } from "../state";
 import {
   addCanteenCategoryInDb,
   deleteCanteenCategoryInDb,
-  DEFAULT_CATEGORIES,
+  renameCanteenCategoryInDb,
 } from "@/features/menu/services/categoryService";
 import { BulkMenuImportModal } from "@/features/menu/components/BulkMenuImportModal";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -90,6 +90,9 @@ export function CanteenView() {
   const [isSavingCategory, setIsSavingCategory] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState<CanteenCategory | null>(null);
   const [isDeletingCategory, setIsDeletingCategory] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+  const [isRenamingCategory, setIsRenamingCategory] = useState(false);
   const [orderCustomerType, setOrderCustomerType] = useState<string>("All");
 
   // Menu filter & search
@@ -905,11 +908,17 @@ export function CanteenView() {
                 </SelectTrigger>
                 <SelectContent className="rounded-lg">
                   <SelectItem value="All" className="text-xs">All Categories</SelectItem>
-                  <SelectItem value="Breakfast" className="text-xs">🥞 Breakfast</SelectItem>
-                  <SelectItem value="Snacks" className="text-xs">🥪 Snacks</SelectItem>
-                  <SelectItem value="Meals" className="text-xs">🍛 Meals</SelectItem>
-                  <SelectItem value="Drinks" className="text-xs">🥤 Drinks</SelectItem>
-                  <SelectItem value="Desserts" className="text-xs">🍰 Desserts</SelectItem>
+                  {canteenCategories.length === 0 ? (
+                    <div className="px-2 py-2 text-xs text-muted-foreground">
+                      No categories available. Please add a category from the Categories section first.
+                    </div>
+                  ) : (
+                    canteenCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.name} className="text-xs">
+                        {cat.name}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
 
@@ -1077,28 +1086,92 @@ export function CanteenView() {
                 const count = canteenFoods.filter(
                   (f) => f.category.trim().toLowerCase() === cat.name.trim().toLowerCase()
                 ).length;
+                const isEditing = editingCategoryId === cat.id;
                 return (
                   <div
                     key={cat.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
                   >
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
-                        {cat.name}
-                      </h3>
-                      <span className="inline-block mt-1 rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[11px] font-bold">
-                        {count} {count === 1 ? "item" : "items"}
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCategoryToDelete(cat)}
-                      className="h-8 px-2.5 text-xs font-semibold text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
-                    >
-                      Delete
-                    </Button>
+                    {isEditing ? (
+                      <div className="flex flex-1 items-center gap-2">
+                        <Input
+                          value={editingCategoryName}
+                          onChange={(e) => setEditingCategoryName(e.target.value)}
+                          className="h-8 text-xs"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isRenamingCategory || !editingCategoryName.trim()}
+                          onClick={async () => {
+                            setIsRenamingCategory(true);
+                            try {
+                              await renameCanteenCategoryInDb(
+                                activeCanteen.id,
+                                cat.id,
+                                cat.name,
+                                editingCategoryName,
+                                canteenCategories,
+                                canteenFoods
+                              );
+                              toast.success("Category renamed.");
+                              setEditingCategoryId(null);
+                            } catch (err: any) {
+                              toast.error(err?.message || "Failed to rename category.");
+                            } finally {
+                              setIsRenamingCategory(false);
+                            }
+                          }}
+                          className="h-8 px-2.5 text-xs font-bold"
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isRenamingCategory}
+                          onClick={() => setEditingCategoryId(null)}
+                          className="h-8 px-2.5 text-xs"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
+                            {cat.name}
+                          </h3>
+                          <span className="inline-block mt-1 rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[11px] font-bold">
+                            {count} {count === 1 ? "item" : "items"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingCategoryId(cat.id);
+                              setEditingCategoryName(cat.name);
+                            }}
+                            className="h-8 px-2.5 text-xs font-semibold"
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCategoryToDelete(cat)}
+                            className="h-8 px-2.5 text-xs font-semibold text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -1262,11 +1335,17 @@ export function CanteenView() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-lg">
-                    <SelectItem value="Breakfast" className="text-xs">🥞 Breakfast</SelectItem>
-                    <SelectItem value="Snacks" className="text-xs">🥪 Snacks</SelectItem>
-                    <SelectItem value="Meals" className="text-xs">🍛 Meals</SelectItem>
-                    <SelectItem value="Drinks" className="text-xs">🥤 Drinks</SelectItem>
-                    <SelectItem value="Desserts" className="text-xs">🍰 Desserts</SelectItem>
+                    {canteenCategories.length === 0 ? (
+                      <div className="px-2 py-2 text-xs text-muted-foreground">
+                        No categories available. Please add a category from the Categories section first.
+                      </div>
+                    ) : (
+                      canteenCategories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.name} className="text-xs">
+                          {cat.name}
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -1357,11 +1436,7 @@ export function CanteenView() {
         onClose={() => setIsBulkMenuOpen(false)}
         canteenId={activeCanteen.id}
         existingFoods={canteenFoods}
-        validCategories={
-          canteenCategories.length > 0
-            ? canteenCategories.map((c) => c.name)
-            : [...DEFAULT_CATEGORIES]
-        }
+        validCategories={canteenCategories.map((c) => c.name)}
         onImportItem={addFoodItem}
       />
       <ConfirmModal
