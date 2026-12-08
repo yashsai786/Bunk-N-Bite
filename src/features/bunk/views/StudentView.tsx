@@ -75,6 +75,8 @@ export function StudentView() {
 
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [foodSearch, setFoodSearch] = useState("");
+  const [campusSearch, setCampusSearch] = useState("");
+  const [canteenSearch, setCanteenSearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState<string>("All");
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"UPI" | "Cards" | "Net Banking" | "CASH">("UPI");
 
@@ -146,18 +148,47 @@ export function StudentView() {
               {studentUniversities.length > 1 ? (
                 <Select
                   value={selectedUniversityId}
-                  onValueChange={setSelectedUniversityId}
+                  onValueChange={(val) => {
+                    setSelectedUniversityId(val);
+                    setCampusSearch("");
+                    setCanteenSearch("");
+                  }}
+                  onOpenChange={(open) => {
+                    if (!open) setCampusSearch("");
+                  }}
                 >
                   <SelectTrigger className="h-8.5 w-44 rounded-lg border-border/70 bg-card text-xs font-semibold shadow-xs">
                     <Building2 className="mr-1.5 size-3.5 text-muted-foreground" />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
-                    {studentUniversities.map((u) => (
-                      <SelectItem key={u.id} value={u.id} className="text-xs">
-                        {u.name}
-                      </SelectItem>
-                    ))}
+                    <div className="p-1.5 border-b border-border/60">
+                      <Input
+                        autoFocus
+                        value={campusSearch}
+                        onChange={(e) => setCampusSearch(e.target.value)}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        placeholder="Search campus..."
+                        className="h-7.5 text-xs"
+                      />
+                    </div>
+                    {(() => {
+                      const matches = studentUniversities.filter((u) =>
+                        u.name.toLowerCase().includes(campusSearch.trim().toLowerCase())
+                      );
+                      if (matches.length === 0) {
+                        return (
+                          <div className="py-3 text-center text-xs text-muted-foreground">
+                            No campuses found
+                          </div>
+                        );
+                      }
+                      return matches.map((u) => (
+                        <SelectItem key={u.id} value={u.id} className="text-xs">
+                          {u.name}
+                        </SelectItem>
+                      ));
+                    })()}
                   </SelectContent>
                 </Select>
               ) : (
@@ -171,21 +202,51 @@ export function StudentView() {
 
               <Select
                 value={selectedCanteenId}
-                onValueChange={setSelectedCanteenId}
+                onValueChange={(val) => {
+                  setSelectedCanteenId(val);
+                  setCanteenSearch("");
+                }}
+                onOpenChange={(open) => {
+                  if (!open) setCanteenSearch("");
+                }}
               >
                 <SelectTrigger className="h-8.5 w-40 rounded-lg border-border/70 bg-card text-xs font-semibold shadow-xs">
                   <Store className="mr-1.5 size-3.5 text-muted-foreground" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
-                  <SelectItem value="ALL" className="text-xs font-semibold">
-                    All Canteens
-                  </SelectItem>
-                  {activeCampusCanteens.map((c) => (
+                  <div className="p-1.5 border-b border-border/60">
+                    <Input
+                      autoFocus
+                      value={canteenSearch}
+                      onChange={(e) => setCanteenSearch(e.target.value)}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      placeholder="Search canteen..."
+                      className="h-7.5 text-xs"
+                    />
+                  </div>
+                  {!canteenSearch.trim() && (
+                    <SelectItem value="ALL" className="text-xs font-semibold">
+                      All Canteens
+                    </SelectItem>
+                  )}
+                  {(() => {
+                    const matches = activeCampusCanteens.filter((c) =>
+                      c.name.toLowerCase().includes(canteenSearch.trim().toLowerCase())
+                    );
+                    if (matches.length === 0) {
+                      return (
+                        <div className="py-3 text-center text-xs text-muted-foreground">
+                          No canteens found
+                        </div>
+                      );
+                    }
+                    return matches.map((c) => (
                       <SelectItem key={c.id} value={c.id} className="text-xs">
                         {c.name}
                       </SelectItem>
-                    ))}
+                    ));
+                  })()}
                 </SelectContent>
               </Select>
             </div>
