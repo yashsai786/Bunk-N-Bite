@@ -25,6 +25,7 @@ import { FoodDetailModal } from "../components/FoodDetailModal";
 import { FoodEmojiBadge, getFoodEmoji } from "../components/FoodEmoji";
 import { OrderTimeline } from "../components/OrderTimeline";
 import { EmptyState } from "../components/States";
+import { isUniversityActive } from "@/features/universities/services/universityService";
 import { useBunk } from "../state";
 
 export function VisitorView() {
@@ -109,7 +110,7 @@ export function VisitorView() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto pt-2">
-                {universities.map((u) => {
+                {universities.filter((u) => isUniversityActive(u)).map((u) => {
                   const uCanteens = canteens.filter((c) => c.universityId === u.id);
                   return (
                     <div

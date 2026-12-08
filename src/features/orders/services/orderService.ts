@@ -8,8 +8,9 @@ import {
   type Unsubscribe,
 } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { isUniversityActive } from "@/features/universities/services/universityService";
 import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
-import type { Canteen, FoodItem, Order, OrderStatus } from "@/features/bunk/types";
+import type { Canteen, FoodItem, Order, OrderStatus, University } from "@/features/bunk/types";
 import type { UserProfile } from "@/features/auth/types";
 import { cleanForFirebase } from "@/features/auth/services/authService";
 
@@ -233,6 +234,14 @@ export async function createOrderInDb(order: Order, user: UserProfile | null = n
     }
   } else if (order.paymentStatus !== "Paid") {
     throw new Error("Online payment must be verified before confirming your order.");
+  }
+
+  const univSnap = await get(ref(db, `universities/${order.universityId}`));
+  if (univSnap.exists()) {
+    const univ = { id: order.universityId, ...univSnap.val() } as University;
+    if (!isUniversityActive(univ)) {
+      throw new Error("This campus is currently unavailable for ordering.");
+    }
   }
 
   const canteenSnap = await get(ref(db, `canteens/${order.canteenId}`));

@@ -27,7 +27,7 @@ export interface University {
   name: string;
   location: string;
   campusCode?: string;
-  status: "Active" | "Review" | "Inactive";
+  status: "Active" | "Review" | "Inactive" | "On Hold" | "Rejected" | "Pending";
   canteens: number;
   students: string;
   contactPerson: string;

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { updateUniversityStatusInDb } from "@/features/universities/services/universityService";
 import {
   Building2,
   Calendar,
@@ -45,6 +46,19 @@ export function OwnerView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [requestFilter, setRequestFilter] = useState<string>("All");
   const [selectedUnivDetail, setSelectedUnivDetail] = useState<University | null>(null);
+  const [updatingUnivId, setUpdatingUnivId] = useState<string | null>(null);
+
+  const handleUpdateUnivStatus = async (univ: University, nextStatus: University["status"]) => {
+    setUpdatingUnivId(univ.id);
+    try {
+      await updateUniversityStatusInDb(univ.id, nextStatus);
+      toast.success(`Campus "${univ.name}" status updated to ${nextStatus}.`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update campus status.");
+    } finally {
+      setUpdatingUnivId(null);
+    }
+  };
 
   // Confirmation modal state for approving/rejecting
   const [confirmAction, setConfirmAction] = useState<{
@@ -296,21 +310,55 @@ export function OwnerView() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2 text-xs">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2 text-xs">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] uppercase font-bold text-muted-foreground">Code:</span>
                     <span className="font-mono text-xs font-bold text-primary">
                       {univ.campusCode || "N/A"}
                     </span>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSelectedUnivDetail(univ)}
-                    className="h-7 rounded-md text-xs font-semibold px-2.5 hover:border-primary/50"
-                  >
-                    Details
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    {univ.status === "Active" ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={updatingUnivId === univ.id}
+                          onClick={() => handleUpdateUnivStatus(univ, "On Hold")}
+                          className="h-7 rounded-md text-[11px] font-semibold px-2 text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                        >
+                          Hold
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={updatingUnivId === univ.id}
+                          onClick={() => handleUpdateUnivStatus(univ, "Rejected")}
+                          className="h-7 rounded-md text-[11px] font-semibold px-2 text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={updatingUnivId === univ.id}
+                        onClick={() => handleUpdateUnivStatus(univ, "Active")}
+                        className="h-7 rounded-md text-[11px] font-semibold px-2 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10"
+                      >
+                        Reactivate
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedUnivDetail(univ)}
+                      className="h-7 rounded-md text-xs font-semibold px-2.5 hover:border-primary/50"
+                    >
+                      Details
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}

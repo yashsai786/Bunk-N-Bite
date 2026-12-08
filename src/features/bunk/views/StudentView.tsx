@@ -39,6 +39,7 @@ import { OrderTimeline } from "../components/OrderTimeline";
 import { EmptyState } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
+import { isUniversityActive } from "@/features/universities/services/universityService";
 import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
 import type { Order } from "../types";
 
@@ -183,11 +184,20 @@ export function StudentView() {
                           </div>
                         );
                       }
-                      return matches.map((u) => (
-                        <SelectItem key={u.id} value={u.id} className="text-xs">
-                          {u.name}
-                        </SelectItem>
-                      ));
+                      const hasActiveCampus = studentUniversities.some((su) => isUniversityActive(su));
+                      return matches.map((u) => {
+                        const active = isUniversityActive(u);
+                        return (
+                          <SelectItem
+                            key={u.id}
+                            value={u.id}
+                            disabled={!active && hasActiveCampus}
+                            className="text-xs"
+                          >
+                            {u.name}{!active ? ` (${u.status})` : ""}
+                          </SelectItem>
+                        );
+                      });
                     })()}
                   </SelectContent>
                 </Select>
@@ -252,8 +262,30 @@ export function StudentView() {
             </div>
           </div>
 
+          {/* Campus-Level Restriction Banner */}
+          {activeUniv && !isUniversityActive(activeUniv) && (
+            <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-4 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 space-y-1 shadow-2xs">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                <span>
+                  {activeUniv.status === "On Hold"
+                    ? "Your campus is currently on hold."
+                    : activeUniv.status === "Pending" || activeUniv.status === "Review"
+                    ? "Your campus is awaiting approval."
+                    : "Your campus is currently unavailable."}
+                </span>
+              </div>
+              {activeUniv.status === "On Hold" && (
+                <p className="pl-6 text-[11px] opacity-90">
+                  Ordering services for this campus are temporarily unavailable. Please contact your campus administration for further information.
+                </p>
+              )}
+            </div>
+          )}
+
           {/* All Canteens Closed Banner */}
-          {activeCampusCanteens.length > 0 &&
+          {(!activeUniv || isUniversityActive(activeUniv)) &&
+            activeCampusCanteens.length > 0 &&
             !activeCampusCanteens.some((c) => getCanteenOrderingStatus(c).canOrder) && (
               <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 flex items-center gap-2.5 shadow-2xs">
                 <AlertCircle className="size-4 shrink-0 text-amber-600" />

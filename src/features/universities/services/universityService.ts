@@ -238,6 +238,19 @@ export async function approveUniversityRequestInDb(
 /**
  * Reject a University Onboarding Request (Owner Admin operation)
  */
+export function isUniversityActive(univ?: University | null): boolean {
+  return !!univ && univ.status === "Active";
+}
+
+export async function updateUniversityStatusInDb(
+  universityId: string,
+  nextStatus: University["status"]
+): Promise<void> {
+  await update(ref(db, `universities/${universityId}`), {
+    status: nextStatus,
+  });
+}
+
 export async function rejectUniversityRequestInDb(requestId: string): Promise<void> {
   await update(ref(db, `universityRequests/${requestId}`), {
     status: "Rejected",

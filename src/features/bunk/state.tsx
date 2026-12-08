@@ -28,6 +28,7 @@ import {
   rejectUniversityRequestInDb,
   subscribeToUniversities,
   subscribeToUniversityRequests,
+  isUniversityActive,
 } from "@/features/universities/services/universityService";
 import {
   approveCanteenRequestInDb,
@@ -511,7 +512,16 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         if (currentUser.universityId) setSelectedUniversityIdState(currentUser.universityId);
         if (currentUser.canteenId) setSelectedCanteenIdState(currentUser.canteenId);
       } else if (currentUser.role === "student") {
-        if (enrolledUniversityIds.length > 0) {
+        const studentUnivs = enrolledUniversityIds
+          .map((id) => universities.find((u) => u.id === id))
+          .filter((u): u is University => !!u);
+        const activeStudentUnivs = studentUnivs.filter((u) => isUniversityActive(u));
+
+        if (activeStudentUnivs.length > 0) {
+          if (!activeStudentUnivs.some((u) => u.id === selectedUniversityId)) {
+            setSelectedUniversityIdState(activeStudentUnivs[0]!.id);
+          }
+        } else if (enrolledUniversityIds.length > 0) {
           if (!enrolledUniversityIds.includes(selectedUniversityId)) {
             setSelectedUniversityIdState(enrolledUniversityIds[0] || "");
           }
@@ -519,8 +529,13 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
           setSelectedUniversityIdState("");
         }
       }
+    } else {
+      const activeUnivs = universities.filter((u) => isUniversityActive(u));
+      if (selectedUniversityId && !activeUnivs.some((u) => u.id === selectedUniversityId)) {
+        setSelectedUniversityIdState(activeUnivs[0]?.id || "");
+      }
     }
-  }, [currentUser, enrolledUniversityIds, selectedUniversityId]);
+  }, [currentUser, enrolledUniversityIds, selectedUniversityId, universities]);
 
   // Synchronize canteen selection whenever active university changes
   useEffect(() => {
