@@ -6,6 +6,22 @@ export type UniversityRequestStatus = "Pending" | "Review" | "Approved" | "Rejec
 
 export type CanteenStatus = "Open" | "Busy" | "Closed";
 
+export type DayOfWeek = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+
+export interface DayOperatingHours {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+export interface OperatingSchedule {
+  defaultOpen: string;
+  defaultClose: string;
+  weeklyHolidays?: DayOfWeek[];
+  dayWise?: Partial<Record<DayOfWeek, DayOperatingHours>>;
+  timezone?: string;
+}
+
 export interface University {
   id: string;
   name: string;
@@ -48,6 +64,9 @@ export interface Canteen {
   orders: number;
   openingHours: string;
   counterLocation: string;
+  isTemporarilyClosed?: boolean;
+  closureReason?: string;
+  operatingSchedule?: OperatingSchedule;
 }
 
 export interface CanteenRequest {

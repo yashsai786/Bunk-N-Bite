@@ -8,6 +8,7 @@ import {
   type Unsubscribe,
 } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
 import type { Canteen, FoodItem, Order, OrderStatus } from "@/features/bunk/types";
 import type { UserProfile } from "@/features/auth/types";
 import { cleanForFirebase } from "@/features/auth/services/authService";
@@ -232,6 +233,16 @@ export async function createOrderInDb(order: Order, user: UserProfile | null = n
     }
   } else if (order.paymentStatus !== "Paid") {
     throw new Error("Online payment must be verified before confirming your order.");
+  }
+
+  const canteenSnap = await get(ref(db, `canteens/${order.canteenId}`));
+  if (!canteenSnap.exists()) {
+    throw new Error("Canteen not found.");
+  }
+  const canteen = { id: order.canteenId, ...canteenSnap.val() } as Canteen;
+  const orderingStatus = getCanteenOrderingStatus(canteen);
+  if (!orderingStatus.canOrder) {
+    throw new Error(orderingStatus.reason || "This canteen is not accepting orders right now.");
   }
 
   const cleanId = order.id.replace(/[.#$[\]]/g, "_");

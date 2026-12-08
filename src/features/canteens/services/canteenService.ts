@@ -8,7 +8,7 @@ import {
   type Unsubscribe,
 } from "firebase/database";
 import { db } from "@/lib/firebase";
-import type { Canteen, CanteenRequest } from "@/features/bunk/types";
+import type { Canteen, CanteenRequest, DayOfWeek, OperatingSchedule } from "@/features/bunk/types";
 import { encodeEmailKey, cleanForFirebase } from "@/features/auth/services/authService";
 import { findUserByEmail } from "@/features/students/services/studentService";
 
@@ -291,4 +291,109 @@ export async function rejectCanteenRequestInDb(requestId: string): Promise<void>
   await update(ref(db, `canteenRequests/${requestId}`), {
     status: "Rejected",
   });
+}
+
+export function isCanteenAdminApproved(canteen: Canteen): boolean {
+  return (
+    canteen.operationalStatus !== "On Hold" &&
+    canteen.operationalStatus !== "Rejected" &&
+    canteen.operationalStatus !== "Suspended"
+  );
+}
+
+export function isWithinOperatingHours(canteen: Canteen, now: Date = new Date()): boolean {
+  const schedule = canteen.operatingSchedule;
+  if (!schedule) return true;
+
+  const tz = schedule.timezone || "Asia/Kolkata";
+  const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz });
+  const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: tz,
+  });
+
+  const day = dayFormatter.format(now) as DayOfWeek;
+  const currentHHMM = timeFormatter.format(now);
+
+  if (schedule.weeklyHolidays?.includes(day)) {
+    return false;
+  }
+
+  const dayConfig = schedule.dayWise?.[day];
+  if (dayConfig?.closed) {
+    return false;
+  }
+
+  const openTime = dayConfig?.open || schedule.defaultOpen;
+  const closeTime = dayConfig?.close || schedule.defaultClose;
+  if (!openTime || !closeTime) return true;
+
+  return currentHHMM >= openTime && currentHHMM <= closeTime;
+}
+
+export function getCanteenOrderingStatus(
+  canteen: Canteen,
+  now: Date = new Date()
+): { visibleToStudents: boolean; canOrder: boolean; reason?: string } {
+  if (!isCanteenAdminApproved(canteen)) {
+    return {
+      visibleToStudents: false,
+      canOrder: false,
+      reason: "This canteen is currently unavailable.",
+    };
+  }
+
+  if (canteen.isTemporarilyClosed || canteen.status === "Closed") {
+    return {
+      visibleToStudents: true,
+      canOrder: false,
+      reason: canteen.closureReason
+        ? `Temporarily Closed: ${canteen.closureReason}`
+        : "Temporarily Closed by canteen owner.",
+    };
+  }
+
+  if (!isWithinOperatingHours(canteen, now)) {
+    return {
+      visibleToStudents: true,
+      canOrder: false,
+      reason: `Outside operating hours (${canteen.openingHours}).`,
+    };
+  }
+
+  return { visibleToStudents: true, canOrder: true };
+}
+
+/**
+ * Update Canteen Owner temporary availability (Open / Temporarily Closed)
+ */
+export async function updateCanteenAvailabilityInDb(
+  canteenId: string,
+  isTemporarilyClosed: boolean,
+  closureReason?: string
+): Promise<void> {
+  await update(ref(db, `canteens/${canteenId}`), {
+    isTemporarilyClosed,
+    closureReason: isTemporarilyClosed ? (closureReason?.trim() || "") : "",
+    status: isTemporarilyClosed ? "Closed" : "Open",
+  });
+}
+
+/**
+ * Update Canteen Owner operating hours schedule
+ */
+export async function updateCanteenOperatingHoursInDb(
+  canteenId: string,
+  operatingSchedule: OperatingSchedule,
+  openingHours: string
+): Promise<void> {
+  await update(
+    ref(db, `canteens/${canteenId}`),
+    cleanForFirebase({
+      operatingSchedule,
+      openingHours,
+    })
+  );
 }

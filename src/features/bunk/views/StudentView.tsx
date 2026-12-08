@@ -39,6 +39,7 @@ import { OrderTimeline } from "../components/OrderTimeline";
 import { EmptyState } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
+import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
 import type { Order } from "../types";
 
 export function StudentView() {
@@ -88,14 +89,8 @@ export function StudentView() {
   const activeCanteen =
     canteens.find((c) => c.id === selectedCanteenId) || canteens[0];
 
-  const isCanteenActive = (c: typeof canteens[number]) =>
-    c.operationalStatus !== "On Hold" &&
-    c.operationalStatus !== "Rejected" &&
-    c.operationalStatus !== "Suspended" &&
-    c.status !== "Closed";
-
   const activeCampusCanteens = canteens.filter(
-    (c) => c.universityId === selectedUniversityId && isCanteenActive(c)
+    (c) => c.universityId === selectedUniversityId && getCanteenOrderingStatus(c).visibleToStudents
   );
   const campusCanteenIds = activeCampusCanteens.map((c) => c.id);
 
@@ -211,20 +206,20 @@ export function StudentView() {
             </div>
           </div>
 
-          {/* Suspended / On Hold / Rejected Alert Banner for Student */}
-          {activeCanteen && !isCanteenActive(activeCanteen) && (
-            <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 flex items-center gap-2.5 shadow-2xs">
-              <AlertCircle className="size-4 shrink-0 text-rose-600" />
-              <span>
-                <strong>
-                  {activeCanteen.operationalStatus === "On Hold"
-                    ? "Canteen On Hold:"
-                    : activeCanteen.operationalStatus === "Rejected"
-                    ? "Canteen Unavailable:"
-                    : "Canteen Temporarily Suspended:"}
-                </strong>{" "}
-                {activeCanteen.name || "This canteen"} is currently unavailable for ordering. New orders cannot be placed.
-              </span>
+          {/* Unavailable / Temporarily Closed / Outside Hours Alert Banner for Student */}
+          {activeCanteen && !getCanteenOrderingStatus(activeCanteen).canOrder && (
+            <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 flex items-center justify-between gap-2.5 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                <span>
+                  {getCanteenOrderingStatus(activeCanteen).reason}
+                </span>
+              </div>
+              {activeCanteen.openingHours && (
+                <span className="shrink-0 text-[11px] font-semibold">
+                  Hours: {activeCanteen.openingHours}
+                </span>
+              )}
             </div>
           )}
 

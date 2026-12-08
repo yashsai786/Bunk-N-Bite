@@ -43,7 +43,13 @@ import { MetricCard, MetricGrid } from "../components/MetricCard";
 import { EmptyState } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
-import type { FoodItem, Order, OrderStatus } from "../types";
+import {
+  isCanteenAdminApproved,
+  isWithinOperatingHours,
+  updateCanteenAvailabilityInDb,
+  updateCanteenOperatingHoursInDb,
+} from "@/features/canteens/services/canteenService";
+import type { DayOfWeek, FoodItem, OperatingSchedule, Order, OrderStatus } from "../types";
 
 export function CanteenView() {
   const {
@@ -64,6 +70,12 @@ export function CanteenView() {
   // Orders filter & search
   const [orderFilter, setOrderFilter] = useState<string>("All");
   const [orderSearch, setOrderSearch] = useState("");
+  const [closureReasonInput, setClosureReasonInput] = useState("");
+  const [isSavingAvailability, setIsSavingAvailability] = useState(false);
+  const [openTime, setOpenTime] = useState("08:30");
+  const [closeTime, setCloseTime] = useState("20:00");
+  const [weeklyHolidays, setWeeklyHolidays] = useState<DayOfWeek[]>([]);
+  const [isSavingHours, setIsSavingHours] = useState(false);
   const [orderCustomerType, setOrderCustomerType] = useState<string>("All");
 
   // Menu filter & search
@@ -309,6 +321,153 @@ export function CanteenView() {
               <Utensils className="size-3.5" />
               Live Orders ({pendingCount + readyCount})
             </Button>
+          </div>
+
+          {/* Canteen Availability & Operating Hours Controls */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* 1. Open / Temporarily Close Controls */}
+            <div className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Canteen Availability</h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    {!isCanteenAdminApproved(activeCanteen)
+                      ? "Restricted by Campus Admin. Contact campus administration."
+                      : activeCanteen.isTemporarilyClosed
+                      ? "Temporarily closed — new orders paused."
+                      : isWithinOperatingHours(activeCanteen)
+                      ? "Open and accepting orders."
+                      : "Outside scheduled operating hours."}
+                  </p>
+                </div>
+                {isCanteenAdminApproved(activeCanteen) && (
+                  activeCanteen.isTemporarilyClosed ? (
+                    <Button
+                      size="sm"
+                      disabled={isSavingAvailability}
+                      onClick={async () => {
+                        setIsSavingAvailability(true);
+                        try {
+                          await updateCanteenAvailabilityInDb(activeCanteen.id, false);
+                          setClosureReasonInput("");
+                        } finally {
+                          setIsSavingAvailability(false);
+                        }
+                      }}
+                      className="h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      Reopen Canteen
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={isSavingAvailability}
+                      onClick={async () => {
+                        setIsSavingAvailability(true);
+                        try {
+                          await updateCanteenAvailabilityInDb(activeCanteen.id, true, closureReasonInput);
+                        } finally {
+                          setIsSavingAvailability(false);
+                        }
+                      }}
+                      className="h-8 text-xs font-bold"
+                    >
+                      Temporarily Close
+                    </Button>
+                  )
+                )}
+              </div>
+              {isCanteenAdminApproved(activeCanteen) && !activeCanteen.isTemporarilyClosed && (
+                <Input
+                  value={closureReasonInput}
+                  onChange={(e) => setClosureReasonInput(e.target.value)}
+                  placeholder="Optional closure reason (visible to students)..."
+                  className="h-8 text-xs"
+                />
+              )}
+              {activeCanteen.isTemporarilyClosed && activeCanteen.closureReason && (
+                <p className="text-[11px] text-rose-600 font-medium">
+                  Reason: {activeCanteen.closureReason}
+                </p>
+              )}
+            </div>
+
+            {/* 2. Operating Hours & Weekly Holidays */}
+            <div className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Operating Hours</h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Current: {activeCanteen.openingHours}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isSavingHours || !openTime || !closeTime || openTime >= closeTime}
+                  onClick={async () => {
+                    if (openTime >= closeTime) return;
+                    setIsSavingHours(true);
+                    try {
+                      const schedule: OperatingSchedule = {
+                        defaultOpen: openTime,
+                        defaultClose: closeTime,
+                        weeklyHolidays,
+                        timezone: activeCanteen.operatingSchedule?.timezone || "Asia/Kolkata",
+                      };
+                      const formatted = `${openTime} – ${closeTime}`;
+                      await updateCanteenOperatingHoursInDb(activeCanteen.id, schedule, formatted);
+                    } finally {
+                      setIsSavingHours(false);
+                    }
+                  }}
+                  className="h-8 text-xs font-bold"
+                >
+                  {isSavingHours ? "Saving..." : "Save Hours"}
+                </Button>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <label className="text-muted-foreground">Open:</label>
+                <Input
+                  type="time"
+                  value={openTime}
+                  onChange={(e) => setOpenTime(e.target.value)}
+                  className="h-8 w-28 text-xs"
+                />
+                <label className="text-muted-foreground">Close:</label>
+                <Input
+                  type="time"
+                  value={closeTime}
+                  onChange={(e) => setCloseTime(e.target.value)}
+                  className="h-8 w-28 text-xs"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-muted-foreground mr-1">Weekly Holidays:</span>
+                {(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as DayOfWeek[]).map((day) => {
+                  const isHoliday = weeklyHolidays.includes(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() =>
+                        setWeeklyHolidays((prev) =>
+                          prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+                        )
+                      }
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold border transition-colors ${
+                        isHoliday
+                          ? "bg-rose-500/15 text-rose-600 border-rose-500/30"
+                          : "bg-muted/40 text-muted-foreground border-border"
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Compact KPI Cards */}
