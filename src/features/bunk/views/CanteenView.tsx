@@ -44,6 +44,7 @@ import { MetricCard, MetricGrid } from "../components/MetricCard";
 import { EmptyState } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
+import { BulkMenuImportModal } from "@/features/menu/components/BulkMenuImportModal";
 import {
   isCanteenAdminApproved,
   isWithinOperatingHours,
@@ -77,6 +78,7 @@ export function CanteenView() {
   const [closeTime, setCloseTime] = useState("20:00");
   const [weeklyHolidays, setWeeklyHolidays] = useState<DayOfWeek[]>([]);
   const [isSavingHours, setIsSavingHours] = useState(false);
+  const [isBulkMenuOpen, setIsBulkMenuOpen] = useState(false);
   const [orderCustomerType, setOrderCustomerType] = useState<string>("All");
 
   // Menu filter & search
@@ -854,13 +856,22 @@ export function CanteenView() {
               </p>
             </div>
 
-            <Button
-              onClick={openAddItemModal}
-              className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 shadow-xs h-9 px-3.5"
-            >
-              <Plus className="size-3.5" />
-              Add Item
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsBulkMenuOpen(true)}
+                className="rounded-lg text-xs font-bold gap-1.5 shadow-xs h-9 px-3.5"
+              >
+                Upload CSV
+              </Button>
+              <Button
+                onClick={openAddItemModal}
+                className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold gap-1.5 shadow-xs h-9 px-3.5"
+              >
+                <Plus className="size-3.5" />
+                Add Item
+              </Button>
+            </div>
           </div>
 
           {/* Top Catalog Filters */}
@@ -1295,6 +1306,13 @@ export function CanteenView() {
           </div>
         </DialogContent>
       </Dialog>
+      <BulkMenuImportModal
+        isOpen={isBulkMenuOpen}
+        onClose={() => setIsBulkMenuOpen(false)}
+        canteenId={activeCanteen.id}
+        existingFoods={canteenFoods}
+        onImportItem={addFoodItem}
+      />
     </div>
   );
 }
