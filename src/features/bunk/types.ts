@@ -117,6 +117,9 @@ export interface Order {
   tokenNumber: string;
   customer: string;
   customerUid?: string;
+  razorpayPaymentId?: string;
+  isTestOrder?: boolean;
+  paymentVerificationStatus?: "unverified_test" | "verified";
   customerRole: "Student" | "Visitor";
   customerEmail?: string | undefined;
   universityId: string;

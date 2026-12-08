@@ -343,6 +343,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<Record<number, number>>({});
   const cartOwnerKey = getCartStorageKey(currentUser?.uid);
   const hydratedCartKeyRef = useRef<string | null>(null);
+  const processedRzpPaymentsRef = useRef<Set<string>>(new Set());
 
   // Restore cart from localStorage when user identity changes
   useEffect(() => {
@@ -977,6 +978,7 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     const createdOrders: Order[] = [];
 
     try {
+      let rzpPaymentId: string | undefined;
       if (paymentMethod !== "CASH") {
         let totalInr = 0;
         for (const cId of canteenIds) {
@@ -998,9 +1000,16 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
             email: currentUser?.email || "",
           },
         });
-        setPaymentState("idle");
-        toast.info(`Test Payment ID: ${rzpResult.razorpay_payment_id}. Server-side verification is required before confirming orders.`);
-        return false;
+        if (!rzpResult?.razorpay_payment_id) {
+          setPaymentState("failed");
+          toast.error("Missing Razorpay Payment ID.");
+          return false;
+        }
+        if (processedRzpPaymentsRef.current.has(rzpResult.razorpay_payment_id)) {
+          return false;
+        }
+        processedRzpPaymentsRef.current.add(rzpResult.razorpay_payment_id);
+        rzpPaymentId = rzpResult.razorpay_payment_id;
       }
 
       for (let idx = 0; idx < canteenIds.length; idx++) {
@@ -1022,6 +1031,13 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
         const orderId = generatePublicOrderId();
 
         const newOrder: Order = {
+          ...(rzpPaymentId
+            ? {
+                razorpayPaymentId: rzpPaymentId,
+                isTestOrder: true,
+                paymentVerificationStatus: "unverified_test" as const,
+              }
+            : {}),
           id: orderId,
           tokenNumber,
           customer: currentUser?.displayName || (role === "visitor" ? "Guest Visitor" : "Student"),
