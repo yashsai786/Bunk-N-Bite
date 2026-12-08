@@ -84,9 +84,9 @@ export interface CanteenRequest {
   canteenId?: string;
 }
 
-export interface CampusCategory {
+export interface CanteenCategory {
   id: string;
-  universityId: string;
+  canteenId: string;
   name: string;
   createdAt?: number;
 }

@@ -44,14 +44,20 @@ import { MetricCard, MetricGrid } from "../components/MetricCard";
 import { EmptyState } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
+import {
+  addCanteenCategoryInDb,
+  deleteCanteenCategoryInDb,
+  DEFAULT_CATEGORIES,
+} from "@/features/menu/services/categoryService";
 import { BulkMenuImportModal } from "@/features/menu/components/BulkMenuImportModal";
+import { ConfirmModal } from "../components/ConfirmModal";
 import {
   isCanteenAdminApproved,
   isWithinOperatingHours,
   updateCanteenAvailabilityInDb,
   updateCanteenOperatingHoursInDb,
 } from "@/features/canteens/services/canteenService";
-import type { DayOfWeek, FoodItem, OperatingSchedule, Order, OrderStatus } from "../types";
+import type { CanteenCategory, DayOfWeek, FoodItem, OperatingSchedule, Order, OrderStatus } from "../types";
 
 export function CanteenView() {
   const {
@@ -60,6 +66,7 @@ export function CanteenView() {
     selectedCanteenId,
     canteens,
     foods,
+    canteenCategories,
     addFoodItem,
     updateFoodItem,
     toggleFoodAvailability,
@@ -79,6 +86,10 @@ export function CanteenView() {
   const [weeklyHolidays, setWeeklyHolidays] = useState<DayOfWeek[]>([]);
   const [isSavingHours, setIsSavingHours] = useState(false);
   const [isBulkMenuOpen, setIsBulkMenuOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<CanteenCategory | null>(null);
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
   const [orderCustomerType, setOrderCustomerType] = useState<string>("All");
 
   // Menu filter & search
@@ -1018,46 +1029,81 @@ export function CanteenView() {
       {/* 4. CATEGORIES TAB */}
       {activeTab === "Categories" && (
         <div className="space-y-4">
-          <div className="border-b border-border/70 pb-3">
-            <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
-              Menu Categories
-            </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Campus food classification and quick filtering groups.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
+            <div>
+              <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
+                Menu Categories
+              </h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Manage dynamic food categories for {activeCanteen.name}.
+              </p>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCategoryName.trim() || isSavingCategory) return;
+                setIsSavingCategory(true);
+                try {
+                  await addCanteenCategoryInDb(activeCanteen.id, newCategoryName, canteenCategories);
+                  setNewCategoryName("");
+                  toast.success("Category added.");
+                } catch (err: any) {
+                  toast.error(err?.message || "Failed to add category.");
+                } finally {
+                  setIsSavingCategory(false);
+                }
+              }}
+              className="flex items-center gap-2"
+            >
+              <Input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="New category name..."
+                className="h-9 w-44 text-xs"
+              />
+              <Button type="submit" size="sm" disabled={isSavingCategory || !newCategoryName.trim()} className="h-9 text-xs font-bold">
+                {isSavingCategory ? "Adding..." : "Add Category"}
+              </Button>
+            </form>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { name: "Breakfast", emoji: "🥞", count: canteenFoods.filter((f) => f.category === "Breakfast").length, desc: "Dosaball, Idli, Poha, Fresh Morning Items" },
-              { name: "Snacks", emoji: "🥪", count: canteenFoods.filter((f) => f.category === "Snacks").length, desc: "Wraps, Grilled Sandwiches, Samosas, Fries" },
-              { name: "Meals", emoji: "🍛", count: canteenFoods.filter((f) => f.category === "Meals").length, desc: "Thalis, Dum Biryanis, Rice Bowls, Pizzas" },
-              { name: "Drinks", emoji: "🥤", count: canteenFoods.filter((f) => f.category === "Drinks").length, desc: "Artisanal Cold Coffee, Mango Lassi, Masala Chai" },
-              { name: "Desserts", emoji: "🍰", count: canteenFoods.filter((f) => f.category === "Desserts").length, desc: "Walnut Brownies, Cakes, Sweet Bites" },
-            ].map((cat) => (
-              <div
-                key={cat.name}
-                className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
-              >
-                <div className="grid size-11 place-items-center rounded-xl bg-muted/80 text-2xl shrink-0 border border-border/70 select-none">
-                  {cat.emoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-foreground text-sm sm:text-base">
-                      {cat.name}
-                    </h3>
-                    <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[11px] font-bold">
-                      {cat.count} items
-                    </span>
+          {canteenCategories.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
+              No categories configured for this canteen yet. Add a category above to get started.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {canteenCategories.map((cat) => {
+                const count = canteenFoods.filter(
+                  (f) => f.category.trim().toLowerCase() === cat.name.trim().toLowerCase()
+                ).length;
+                return (
+                  <div
+                    key={cat.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
+                        {cat.name}
+                      </h3>
+                      <span className="inline-block mt-1 rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[11px] font-bold">
+                        {count} {count === 1 ? "item" : "items"}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCategoryToDelete(cat)}
+                      className="h-8 px-2.5 text-xs font-semibold text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                    >
+                      Delete
+                    </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-normal">
-                    {cat.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1311,7 +1357,38 @@ export function CanteenView() {
         onClose={() => setIsBulkMenuOpen(false)}
         canteenId={activeCanteen.id}
         existingFoods={canteenFoods}
+        validCategories={
+          canteenCategories.length > 0
+            ? canteenCategories.map((c) => c.name)
+            : [...DEFAULT_CATEGORIES]
+        }
         onImportItem={addFoodItem}
+      />
+      <ConfirmModal
+        open={!!categoryToDelete}
+        onOpenChange={(open) => !open && setCategoryToDelete(null)}
+        title="Delete Category"
+        description={`Are you sure you want to delete "${categoryToDelete?.name}"?`}
+        confirmLabel={isDeletingCategory ? "Deleting..." : "Delete"}
+        isDestructive
+        onConfirm={async () => {
+          if (!categoryToDelete) return;
+          setIsDeletingCategory(true);
+          try {
+            await deleteCanteenCategoryInDb(
+              activeCanteen.id,
+              categoryToDelete.id,
+              categoryToDelete.name,
+              canteenFoods
+            );
+            toast.success(`Category "${categoryToDelete.name}" deleted.`);
+            setCategoryToDelete(null);
+          } catch (err: any) {
+            toast.error(err?.message || "Failed to delete category.");
+          } finally {
+            setIsDeletingCategory(false);
+          }
+        }}
       />
     </div>
   );

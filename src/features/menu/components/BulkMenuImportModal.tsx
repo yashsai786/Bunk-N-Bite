@@ -34,6 +34,7 @@ interface BulkMenuImportModalProps {
   onClose: () => void;
   canteenId: string;
   existingFoods: FoodItem[];
+  validCategories?: string[];
   onImportItem: (item: Omit<FoodItem, "id">) => Promise<void>;
 }
 
@@ -67,6 +68,7 @@ export function BulkMenuImportModal({
   onClose,
   canteenId,
   existingFoods,
+  validCategories,
   onImportItem,
 }: BulkMenuImportModalProps) {
   const [rows, setRows] = useState<ParsedMenuRow[]>([]);
@@ -156,7 +158,11 @@ export function BulkMenuImportModal({
         const image = imgIdx >= 0 ? (cols[imgIdx] || "").trim() : "";
         const prepTime = prepIdx >= 0 ? (cols[prepIdx] || "").trim() : "10 mins";
 
-        const matchedCat = VALID_CATEGORIES.find(
+        const allowedCategories =
+          validCategories && validCategories.length > 0
+            ? validCategories
+            : [...VALID_CATEGORIES];
+        const matchedCat = allowedCategories.find(
           (c) => c.toLowerCase() === rawCat.toLowerCase()
         );
         const priceNum = Number(rawPrice);

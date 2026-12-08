@@ -1,25 +1,25 @@
 import { ref, set, remove, onValue, type Unsubscribe } from "firebase/database";
 import { db } from "@/lib/firebase";
-import type { CampusCategory, FoodItem } from "@/features/bunk/types";
+import type { CanteenCategory, FoodItem } from "@/features/bunk/types";
 
 export const DEFAULT_CATEGORIES = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"] as const;
 
-export function subscribeToCampusCategories(
-  universityId: string,
-  onData: (categories: CampusCategory[]) => void,
+export function subscribeToCanteenCategories(
+  canteenId: string,
+  onData: (categories: CanteenCategory[]) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
-  if (!universityId) {
+  if (!canteenId || canteenId === "ALL") {
     onData([]);
     return () => {};
   }
-  const catRef = ref(db, `campusCategories/${universityId}`);
+  const catRef = ref(db, `canteenCategories/${canteenId}`);
   return onValue(
     catRef,
     (snapshot) => {
       if (snapshot.exists()) {
         const val = snapshot.val();
-        const list: CampusCategory[] = Object.keys(val).map((key) => ({
+        const list: CanteenCategory[] = Object.keys(val).map((key) => ({
           ...val[key],
           id: val[key].id || key,
         }));
@@ -33,10 +33,10 @@ export function subscribeToCampusCategories(
   );
 }
 
-export async function addCampusCategoryInDb(
-  universityId: string,
+export async function addCanteenCategoryInDb(
+  canteenId: string,
   rawName: string,
-  existingCategories: CampusCategory[]
+  existingCategories: CanteenCategory[]
 ): Promise<string> {
   const name = rawName.trim();
   if (!name) {
@@ -47,29 +47,29 @@ export async function addCampusCategoryInDb(
     (c) => c.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (duplicate) {
-    throw new Error(`Category "${name}" already exists for this campus.`);
+    throw new Error(`Category "${name}" already exists for this canteen.`);
   }
 
   const id = `cat-${Date.now()}`;
-  const newCategory: CampusCategory = {
+  const newCategory: CanteenCategory = {
     id,
-    universityId,
+    canteenId,
     name,
     createdAt: Date.now(),
   };
 
-  await set(ref(db, `campusCategories/${universityId}/${id}`), newCategory);
+  await set(ref(db, `canteenCategories/${canteenId}/${id}`), newCategory);
   return id;
 }
 
-export async function deleteCampusCategoryInDb(
-  universityId: string,
+export async function deleteCanteenCategoryInDb(
+  canteenId: string,
   categoryId: string,
   categoryName: string,
-  campusFoods: FoodItem[]
+  canteenFoods: FoodItem[]
 ): Promise<void> {
-  const inUse = campusFoods.some(
-    (f) => f.category.trim().toLowerCase() === categoryName.trim().toLowerCase()
+  const inUse = canteenFoods.some(
+    (f) => f.canteenId === canteenId && f.category.trim().toLowerCase() === categoryName.trim().toLowerCase()
   );
   if (inUse) {
     throw new Error(
@@ -77,5 +77,5 @@ export async function deleteCampusCategoryInDb(
     );
   }
 
-  await remove(ref(db, `campusCategories/${universityId}/${categoryId}`));
+  await remove(ref(db, `canteenCategories/${canteenId}/${categoryId}`));
 }

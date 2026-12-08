@@ -83,11 +83,11 @@
         ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'canteen')"
       }
     },
-    "campusCategories": {
+    "canteenCategories": {
       ".read": true,
-      "$universityId": {
+      "$canteenId": {
         "$categoryId": {
-          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || (root.child('users').child(auth.uid).child('role').val() === 'university' && root.child('users').child(auth.uid).child('universityId').val() === $universityId))"
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || (root.child('users').child(auth.uid).child('role').val() === 'canteen' && root.child('users').child(auth.uid).child('canteenId').val() === $canteenId))"
         }
       }
     },
