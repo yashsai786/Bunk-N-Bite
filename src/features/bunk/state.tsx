@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
+import { onAuthStateChanged, signInAnonymously, type User as FirebaseUser } from "firebase/auth";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import {
@@ -435,6 +435,11 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       setIsAuthLoading(true);
       if (firebaseUser) {
+        if (firebaseUser.isAnonymous) {
+          setCurrentUser(null);
+          setIsAuthLoading(false);
+          return;
+        }
         try {
           let profile = await fetchUserProfile(firebaseUser.uid);
           // If profile is missing or is student/visitor, check if an administrative role was granted
@@ -637,22 +642,36 @@ export function BunkProvider({ children }: { children: React.ReactNode }) {
       checkLoaded();
     });
 
-    const unsubOrders = subscribeToOrders((orderList) => {
-      setOrders(orderList);
-      if (orderList.length > 0) {
-        setLatestOrder(orderList[0] || null);
-      }
-    });
-
     return () => {
       unsubUniv();
       unsubUnivReq();
       unsubCanteens();
       unsubCanteenReq();
       unsubFoods();
-      unsubOrders();
     };
   }, [currentUser]);
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+    setOrders([]);
+    const unsubOrders = subscribeToOrders(
+      (orderList) => {
+        setOrders(orderList);
+        setLatestOrder(orderList[0] || null);
+      },
+      undefined,
+      {
+        uid: auth.currentUser?.uid,
+        role: currentUser?.role || "visitor",
+        canteenId: currentUser?.canteenId,
+        universityId: currentUser?.universityId,
+      }
+    );
+
+    return () => {
+      unsubOrders();
+    };
+  }, [isAuthLoading, currentUser?.uid, currentUser?.role, currentUser?.canteenId, currentUser?.universityId]);
 
   // Role is locked to authenticated profile; setRole is kept for interface compatibility
   const setRole = (_newRole: Role) => {

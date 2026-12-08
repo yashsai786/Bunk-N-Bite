@@ -1,7 +1,10 @@
 {
   "rules": {
     "users": {
-      ".indexOn": ["email", "role"],
+      ".indexOn": [
+        "email",
+        "role"
+      ],
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university')",
         ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university')",
@@ -22,7 +25,12 @@
     },
     "studentInvitations": {
       ".read": "auth != null",
-      ".indexOn": ["email", "universityId", "status", "token"],
+      ".indexOn": [
+        "email",
+        "universityId",
+        "status",
+        "token"
+      ],
       "$inviteId": {
         ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || !data.exists() || (data.child('status').val() === 'pending' && newData.child('status').val() === 'accepted' && auth.token.email != null))"
       }
@@ -84,9 +92,14 @@
       }
     },
     "orders": {
-      ".read": "auth != null || true",
+      ".indexOn": [
+        "customerUid",
+        "canteenId",
+        "universityId"
+      ],
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || root.child('users').child(auth.uid).child('role').val() === 'canteen' || (query.orderByChild === 'customerUid' && query.equalTo === auth.uid))",
       "$orderId": {
-        ".read": "true",
+        ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || root.child('users').child(auth.uid).child('role').val() === 'canteen' || (data.child('customerUid').val() === auth.uid && (data.child('customerRole').val() !== 'Visitor' || now - data.child('createdAt').val() <= 10800000)))",
         ".write": "(!data.exists() && newData.child('customerRole').val() === 'Visitor' && newData.child('paymentMethod').val() !== 'CASH' && newData.child('paymentStatus').val() === 'Paid' && root.child('canteens').child(newData.child('canteenId').val()).child('operationalStatus').val() !== 'Suspended' && root.child('canteens').child(newData.child('canteenId').val()).child('status').val() !== 'Closed') || (auth != null && (root.child('users').child(auth.uid).child('role').val() === 'owner' || root.child('users').child(auth.uid).child('role').val() === 'university' || root.child('users').child(auth.uid).child('role').val() === 'canteen' || (!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('status').val() === 'active' && root.child('canteens').child(newData.child('canteenId').val()).child('operationalStatus').val() !== 'Suspended' && root.child('canteens').child(newData.child('canteenId').val()).child('status').val() !== 'Closed' && (newData.child('paymentMethod').val() !== 'CASH' || root.child('users').child(auth.uid).child('instituteMemberships').child(newData.child('universityId').val()).child('status').val() === 'active'))))"
       }
     }

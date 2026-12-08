@@ -4,10 +4,14 @@ import {
   set,
   update,
   onValue,
+  query,
+  orderByChild,
+  equalTo,
+  serverTimestamp,
   runTransaction,
   type Unsubscribe,
 } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { isUniversityActive } from "@/features/universities/services/universityService";
 import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
 import type { Canteen, FoodItem, Order, OrderStatus, University } from "@/features/bunk/types";
@@ -101,23 +105,55 @@ export function canUseCashPayment(user: UserProfile | null, universityId: string
   return user.universityId === universityId;
 }
 
+export const VISITOR_ORDER_TTL_MS = 3 * 60 * 60 * 1000;
+
+export interface OrderSubscriptionScope {
+  uid?: string | undefined;
+  role?: string | undefined;
+  canteenId?: string | undefined;
+  universityId?: string | undefined;
+}
+
 /**
- * Realtime listener for Orders
+ * Realtime listener for Orders scoped by authenticated role and ownership
  */
 export function subscribeToOrders(
   onData: (orders: Order[]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  scope?: OrderSubscriptionScope
 ): Unsubscribe {
-  const ordersRef = ref(db, "orders");
+  const role = scope?.role;
+  const uid = scope?.uid;
+
+  let ordersQuery;
+  if (role === "owner") {
+    ordersQuery = ref(db, "orders");
+  } else if (role === "canteen" && scope?.canteenId) {
+    ordersQuery = query(ref(db, "orders"), orderByChild("canteenId"), equalTo(scope.canteenId));
+  } else if (role === "university" && scope?.universityId) {
+    ordersQuery = query(ref(db, "orders"), orderByChild("universityId"), equalTo(scope.universityId));
+  } else if (uid) {
+    ordersQuery = query(ref(db, "orders"), orderByChild("customerUid"), equalTo(uid));
+  } else {
+    onData([]);
+    return () => {};
+  }
+
   return onValue(
-    ordersRef,
+    ordersQuery,
     (snapshot) => {
       if (snapshot.exists()) {
         const val = snapshot.val();
-        const list: Order[] = Object.keys(val).map((key) => ({
+        const now = Date.now();
+        let list: Order[] = Object.keys(val).map((key) => ({
           ...val[key],
           id: val[key].id || key,
         }));
+        if (role === "visitor") {
+          list = list.filter(
+            (o) => typeof o.createdAt === "number" && now - o.createdAt <= VISITOR_ORDER_TTL_MS
+          );
+        }
         // Sort descending by creation timestamp (valid timestamps first, deterministic ID tie-breaker)
         list.sort((a, b) => {
           const aTime = typeof a.createdAt === "number" && a.createdAt > 0 ? a.createdAt : -1;
@@ -255,7 +291,15 @@ export async function createOrderInDb(order: Order, user: UserProfile | null = n
   }
 
   const cleanId = order.id.replace(/[.#$[\]]/g, "_");
-  await set(ref(db, `orders/${cleanId}`), cleanForFirebase(order));
+  const authedUid = auth.currentUser?.uid || order.customerUid;
+  await set(
+    ref(db, `orders/${cleanId}`),
+    cleanForFirebase({
+      ...order,
+      customerUid: authedUid,
+      createdAt: serverTimestamp(),
+    })
+  );
 }
 
 /**

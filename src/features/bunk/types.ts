@@ -116,6 +116,7 @@ export interface Order {
   id: string;
   tokenNumber: string;
   customer: string;
+  customerUid?: string;
   customerRole: "Student" | "Visitor";
   customerEmail?: string | undefined;
   universityId: string;
