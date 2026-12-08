@@ -1,3 +1,8 @@
+/**
+ * Authenticated Student ordering and tracking dashboard.
+ * Enforces authorized campus selection, dynamic category & dietary filters,
+ * Razorpay/COD checkout, and isolated personal order history.
+ */
 import React, { useState } from "react";
 import {
   AlertCircle,
@@ -43,6 +48,7 @@ import { isUniversityActive } from "@/features/universities/services/universityS
 import { getCanteenOrderingStatus } from "@/features/canteens/services/canteenService";
 import type { Order } from "../types";
 
+/** Student dashboard for campus/canteen selection, menu browsing, checkout, and orders. */
 export function StudentView() {
   const {
     activeTab,

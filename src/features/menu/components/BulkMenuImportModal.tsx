@@ -1,3 +1,8 @@
+/**
+ * Bulk CSV menu import modal for Canteen Owners.
+ * Parses CSV files, validates against the selected canteen's dynamic categories,
+ * prevents duplicates, previews rows, and imports valid items into Firebase.
+ */
 import React, { useState } from "react";
 import { Download, FileSpreadsheet, Upload, AlertCircle, CheckCircle2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +43,7 @@ interface BulkMenuImportModalProps {
   onImportItem: (item: Omit<FoodItem, "id">) => Promise<void>;
 }
 
+/** Parses a single CSV line, preserving commas inside double-quoted values. */
 function parseCsvLine(line: string): string[] {
   const result: string[] = [];
   let current = "";

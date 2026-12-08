@@ -1,3 +1,6 @@
+/**
+ * Modal for Campus Admin to perform bulk student status updates via CSV/XLSX.
+ */
 import React, { useState } from "react";
 import {
   ShieldAlert,

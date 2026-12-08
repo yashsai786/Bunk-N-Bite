@@ -1,3 +1,6 @@
+/**
+ * Modal displaying a student's campus membership details and suspend/activate/remove actions.
+ */
 import React, { useState } from "react";
 import {
   User,

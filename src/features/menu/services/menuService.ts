@@ -41,7 +41,9 @@ export function subscribeToFoods(
 export async function createFoodItemInDb(
   item: Omit<FoodItem, "id">
 ): Promise<number> {
+  // Unique numeric ID generated from current epoch ms for foods/{id}
   const id = Date.now();
+  // Construct canonical FoodItem record before writing to Firebase RTDB
   const newItem: FoodItem = {
     ...item,
     id,

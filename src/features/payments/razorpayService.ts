@@ -1,7 +1,17 @@
+/**
+ * Client-side Razorpay Standard Checkout integration (Test Mode).
+ * Loads the Razorpay Checkout SDK dynamically and returns the payment ID
+ * from the checkout callback. Note: client-side callbacks are unverified
+ * without a backend signature-verification endpoint.
+ */
 export interface RazorpayCheckoutResult {
   razorpay_payment_id: string;
 }
 
+/**
+ * Dynamically injects the official Razorpay Checkout script if not already loaded.
+ * @returns Promise resolving to true when the SDK is ready, or false on load error.
+ */
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") {
@@ -21,6 +31,11 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
+/**
+ * Opens Razorpay Standard Checkout for an INR amount using VITE_RAZORPAY_KEY_ID.
+ * Converts INR to integer paise (amountInr * 100) as required by Razorpay.
+ * @throws Error if VITE_RAZORPAY_KEY_ID is missing, SDK fails to load, or payment fails/cancels.
+ */
 export async function initiateRazorpayCheckout(params: {
   amountInr: number;
   prefill?: {
@@ -29,11 +44,13 @@ export async function initiateRazorpayCheckout(params: {
     contact?: string | undefined;
   };
 }): Promise<RazorpayCheckoutResult> {
+  // Public Razorpay Test Mode Key ID read from Vite env (never hardcode secrets)
   const key = import.meta.env["VITE_RAZORPAY_KEY_ID"];
   if (!key) {
     throw new Error("Razorpay Test Key ID (VITE_RAZORPAY_KEY_ID) is not configured.");
   }
 
+  // Ensure checkout.js is loaded before constructing window.Razorpay
   const loaded = await loadRazorpayScript();
   if (!loaded) {
     throw new Error("Could not load Razorpay Checkout. Please check your internet connection.");

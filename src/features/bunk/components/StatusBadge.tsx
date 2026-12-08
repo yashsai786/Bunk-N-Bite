@@ -1,3 +1,6 @@
+/**
+ * Visual status pill component for order, canteen, and university statuses.
+ */
 import React from "react";
 import { cn } from "@/lib/utils";
 

@@ -1,3 +1,8 @@
+/**
+ * Central React Context (`BunkProvider` / `useBunk`) managing authentication,
+ * role-scoped Firebase RTDB subscriptions, localStorage cart persistence,
+ * campus/canteen selection, and order/payment orchestration.
+ */
 import { initiateRazorpayCheckout } from "@/features/payments/razorpayService";
 import React, {
   createContext,
@@ -162,10 +167,12 @@ interface StoredCart {
   universityId?: string | undefined;
 }
 
+/** Returns the per-user or visitor localStorage key for cart isolation. */
 function getCartStorageKey(uid?: string): string {
   return uid ? `bunk_n_bite_cart_user_${uid}` : "bunk_n_bite_cart_visitor";
 }
 
+/** Safely reads and validates saved cart items from localStorage (returns null on error). */
 function readCartFromStorage(key: string): StoredCart | null {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
@@ -193,6 +200,7 @@ function readCartFromStorage(key: string): StoredCart | null {
   }
 }
 
+/** Persists cart items to localStorage or removes the key when the cart is empty. */
 function writeCartToStorage(key: string, data: StoredCart): void {
   try {
     if (typeof window === "undefined" || !window.localStorage) return;

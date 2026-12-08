@@ -1,3 +1,8 @@
+/**
+ * Role-based URL routing helpers for Bunk N Bite.
+ * Maps each user role's active tab to a clean URL path and parses
+ * incoming paths back to the corresponding tab.
+ */
 import type { Role } from "./types";
 
 const ROLE_TAB_TO_PATH: Record<Role, Record<string, string>> = {

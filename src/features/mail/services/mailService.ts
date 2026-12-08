@@ -1,5 +1,20 @@
+/**
+ * Email Queuing & Dispatch Service.
+ * Writes welcome/invitation tasks to `mailQueue/{id}` in Firebase RTDB
+ * and dispatches them via `/api/send-email` (never called in unit tests).
+ */
 import { ref, push, set, update } from "firebase/database";
+/**
+ * Email Queuing & Dispatch Service.
+ * Writes welcome/invitation tasks to `mailQueue/{id}` in Firebase RTDB
+ * and dispatches them via `/api/send-email` (never called in unit tests).
+ */
 import { db } from "@/lib/firebase";
+/**
+ * Email Queuing & Dispatch Service.
+ * Writes welcome/invitation tasks to `mailQueue/{id}` in Firebase RTDB
+ * and dispatches them via `/api/send-email` (never called in unit tests).
+ */
 import { sendPasswordlessSignInLink } from "@/features/auth/services/authService";
 
 export interface MailTask {

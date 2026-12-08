@@ -238,10 +238,12 @@ export async function approveUniversityRequestInDb(
 /**
  * Reject a University Onboarding Request (Owner Admin operation)
  */
+/** Returns true only when the university's administrative status is "Active". */
 export function isUniversityActive(univ?: University | null): boolean {
   return !!univ && univ.status === "Active";
 }
 
+/** Updates a university's administrative status in `universities/{universityId}`. */
 export async function updateUniversityStatusInDb(
   universityId: string,
   nextStatus: University["status"]

@@ -1,3 +1,7 @@
+/**
+ * Reusable confirmation dialog for destructive or high-impact actions
+ * (e.g., deleting categories, rejecting requests, suspending canteens).
+ */
 import React from "react";
 import { Button } from "@/components/ui/button";
 import {

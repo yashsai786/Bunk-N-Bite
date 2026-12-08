@@ -1,3 +1,7 @@
+/**
+ * Core domain types for Bunk N Bite: roles, campuses, canteens,
+ * dynamic categories, dietary/Jain food items, orders, and payment methods.
+ */
 export type Role = "owner" | "university" | "canteen" | "student" | "visitor";
 
 export type OrderStatus = "Placed" | "Preparing" | "Ready" | "Completed" | "Cancelled";

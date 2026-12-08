@@ -1,3 +1,7 @@
+/**
+ * Waiting screen shown to authenticated Students who have no active campus
+ * membership yet, allowing them to redeem a 6-character Campus Code.
+ */
 import React, { useState } from "react";
 import {
   Building2,

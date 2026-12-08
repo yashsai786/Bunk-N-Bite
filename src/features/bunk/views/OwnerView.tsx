@@ -1,3 +1,8 @@
+/**
+ * Main Owner Admin (Super Admin) dashboard.
+ * Manages platform-wide university onboarding requests and campus status
+ * controls (Active, On Hold, Rejected, Reactivate).
+ */
 import React, { useState } from "react";
 import { updateUniversityStatusInDb } from "@/features/universities/services/universityService";
 import {
@@ -32,6 +37,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { useBunk } from "../state";
 import type { University, UniversityRequest } from "../types";
 
+/** Main Owner Admin dashboard for managing university requests and campus statuses. */
 export function OwnerView() {
   const {
     activeTab,

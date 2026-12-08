@@ -1,3 +1,8 @@
+/**
+ * Student Membership & Invitation Service.
+ * Manages single/bulk student onboarding, campus-scoped memberships under
+ * `universityMemberships/{universityId}`, and invitation/campus-code redemption.
+ */
 import {
   ref,
   get,
@@ -11,6 +16,11 @@ import {
   equalTo,
   type Unsubscribe,
 } from "firebase/database";
+/**
+ * Student Membership & Invitation Service.
+ * Manages single/bulk student onboarding, campus-scoped memberships under
+ * `universityMemberships/{universityId}`, and invitation/campus-code redemption.
+ */
 import { db } from "@/lib/firebase";
 import type {
   InstituteMembership,
@@ -18,11 +28,26 @@ import type {
   StudentInvitation,
   UniversityStudentMember,
 } from "@/features/auth/types";
+/**
+ * Student Membership & Invitation Service.
+ * Manages single/bulk student onboarding, campus-scoped memberships under
+ * `universityMemberships/{universityId}`, and invitation/campus-code redemption.
+ */
 import {
   queueWelcomeExistingEmail,
   queueInviteNewEmail,
 } from "@/features/mail/services/mailService";
+/**
+ * Student Membership & Invitation Service.
+ * Manages single/bulk student onboarding, campus-scoped memberships under
+ * `universityMemberships/{universityId}`, and invitation/campus-code redemption.
+ */
 import { resolveCampusCode } from "@/features/universities/services/universityService";
+/**
+ * Student Membership & Invitation Service.
+ * Manages single/bulk student onboarding, campus-scoped memberships under
+ * `universityMemberships/{universityId}`, and invitation/campus-code redemption.
+ */
 import { cleanForFirebase } from "@/features/auth/services/authService";
 
 /**

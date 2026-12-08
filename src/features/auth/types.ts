@@ -1,3 +1,7 @@
+/**
+ * Authentication and student membership domain types (`UserProfile`, `InstituteMembership`,
+ * `UniversityStudentMember`, `PendingInvitation`).
+ */
 import type { Role } from "@/features/bunk/types";
 
 export type UserRole = Role;

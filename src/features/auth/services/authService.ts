@@ -1,3 +1,8 @@
+/**
+ * Authentication & Role Resolution Service.
+ * Wraps Firebase Auth (email/password, Google, passwordless link, password reset)
+ * and resolves user profiles/roles from `users/{uid}` and `preapprovedRoles`.
+ */
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -12,7 +17,17 @@ import {
   type User as FirebaseUser,
   type ActionCodeSettings,
 } from "firebase/auth";
+/**
+ * Authentication & Role Resolution Service.
+ * Wraps Firebase Auth (email/password, Google, passwordless link, password reset)
+ * and resolves user profiles/roles from `users/{uid}` and `preapprovedRoles`.
+ */
 import { get, ref, set, update } from "firebase/database";
+/**
+ * Authentication & Role Resolution Service.
+ * Wraps Firebase Auth (email/password, Google, passwordless link, password reset)
+ * and resolves user profiles/roles from `users/{uid}` and `preapprovedRoles`.
+ */
 import { auth, googleProvider, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, InstituteMembership } from "../types";
 import type { Role } from "@/features/bunk/types";

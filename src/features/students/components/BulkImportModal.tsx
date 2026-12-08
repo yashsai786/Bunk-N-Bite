@@ -1,3 +1,6 @@
+/**
+ * Modal for Campus Admin to bulk-import students from an XLSX/CSV spreadsheet.
+ */
 import React, { useState } from "react";
 import {
   Upload,

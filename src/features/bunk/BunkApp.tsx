@@ -1,3 +1,7 @@
+/**
+ * Root application shell for Bunk N Bite.
+ * Renders the Header, role-based dashboard view, CartDrawer, and AuthModal.
+ */
 import React from "react";
 import { Check, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";

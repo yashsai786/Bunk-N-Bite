@@ -1,3 +1,7 @@
+/**
+ * Student invitation acceptance view.
+ * Validates the invitation token, verifies email match, and activates membership.
+ */
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,

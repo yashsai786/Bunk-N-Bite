@@ -290,8 +290,11 @@ export async function createOrderInDb(order: Order, user: UserProfile | null = n
     throw new Error(orderingStatus.reason || "This canteen is not accepting orders right now.");
   }
 
+  // Sanitize order ID for Firebase key safety (no ., #, $, [, ])
   const cleanId = order.id.replace(/[.#$[\]]/g, "_");
+  // Authoritative authenticated UID (Student or Anonymous Visitor) for order ownership
   const authedUid = auth.currentUser?.uid || order.customerUid;
+  // Write order with server-generated timestamp so Visitor 3-hour TTL cannot be spoofed
   await set(
     ref(db, `orders/${cleanId}`),
     cleanForFirebase({

@@ -1,3 +1,7 @@
+/**
+ * Menu item card displaying dietary indicators (Veg/Non-Veg, Jain Available),
+ * availability state, and a Jain/Regular preparation prompt when adding to cart.
+ */
 import React, { useState } from "react";
 import { Clock, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +16,7 @@ interface FoodCardProps {
   className?: string;
 }
 
+/** Renders a menu item card with dietary badges and Jain/Regular selection. */
 export function FoodCard({ food, className }: FoodCardProps) {
   const { cart, addToCart, updateCartQuantity, setSelectedFoodDetail, canteens } = useBunk();
   const [jainPromptOpen, setJainPromptOpen] = useState(false);

@@ -1,3 +1,8 @@
+/**
+ * Guest Visitor browsing and ordering dashboard.
+ * Displays active visitor-accessible campuses, dynamic category & dietary
+ * filters, online-only payment (no COD), and 3-hour personal order history.
+ */
 import React, { useState } from "react";
 import {
   AlertTriangle,
@@ -28,6 +33,7 @@ import { EmptyState } from "../components/States";
 import { isUniversityActive } from "@/features/universities/services/universityService";
 import { useBunk } from "../state";
 
+/** Visitor dashboard for browsing active campuses, online-only checkout, and 3-hour orders. */
 export function VisitorView() {
   const {
     activeTab,

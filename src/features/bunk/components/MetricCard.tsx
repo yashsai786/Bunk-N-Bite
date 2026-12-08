@@ -1,3 +1,6 @@
+/**
+ * Compact KPI metric card used across Owner, University, and Canteen dashboards.
+ */
 import React from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";

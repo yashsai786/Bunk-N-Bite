@@ -1,3 +1,8 @@
+/**
+ * Canteen Owner POS & Operations dashboard.
+ * Manages canteen availability (open/temporarily closed), operating hours,
+ * dynamic categories, menu items (with Veg/Non-Veg & Jain), and live orders.
+ */
 import React, { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -59,6 +64,7 @@ import {
 } from "@/features/canteens/services/canteenService";
 import type { CanteenCategory, DayOfWeek, FoodItem, FoodType, OperatingSchedule, Order, OrderStatus } from "../types";
 
+/** Canteen Owner dashboard for availability, hours, categories, menu, and orders. */
 export function CanteenView() {
   const {
     activeTab,

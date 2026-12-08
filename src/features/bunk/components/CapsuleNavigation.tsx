@@ -1,3 +1,6 @@
+/**
+ * Floating pill-style navigation bar for switching role-specific dashboard tabs.
+ */
 import React from "react";
 import { cn } from "@/lib/utils";
 

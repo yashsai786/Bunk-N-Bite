@@ -1,3 +1,7 @@
+/**
+ * Authentication modal supporting email/password login (with Show/Hide toggle),
+ * student registration, Google sign-in, passwordless link, and canteen onboarding.
+ */
 import React, { useState } from "react";
 import {
   ArrowLeft,

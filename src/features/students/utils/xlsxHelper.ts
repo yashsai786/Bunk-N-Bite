@@ -1,3 +1,7 @@
+/**
+ * Spreadsheet (XLSX/CSV) parsing, row validation, and CSV report generation
+ * for Campus Admin bulk student import and bulk membership actions.
+ */
 import * as XLSX from "xlsx";
 import type { UniversityStudentMember } from "@/features/auth/types";
 

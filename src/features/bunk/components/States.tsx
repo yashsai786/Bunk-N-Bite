@@ -1,3 +1,6 @@
+/**
+ * Reusable loading, empty, and error state UI components.
+ */
 import React from "react";
 import { AlertCircle, Lock, PackageCheck, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";

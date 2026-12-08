@@ -1,3 +1,6 @@
+/**
+ * Modal for Campus Admin to add a single student membership by name and email.
+ */
 import React, { useState } from "react";
 import { Mail, User, Hash, GraduationCap, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";

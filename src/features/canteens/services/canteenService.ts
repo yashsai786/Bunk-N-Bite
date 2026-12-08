@@ -293,6 +293,7 @@ export async function rejectCanteenRequestInDb(requestId: string): Promise<void>
   });
 }
 
+/** Returns true if the canteen has not been put On Hold, Rejected, or Suspended by Campus Admin. */
 export function isCanteenAdminApproved(canteen: Canteen): boolean {
   return (
     canteen.operationalStatus !== "On Hold" &&
@@ -301,11 +302,15 @@ export function isCanteenAdminApproved(canteen: Canteen): boolean {
   );
 }
 
+/** Evaluates whether the current time falls within the canteen's configured operating schedule and non-holiday days. */
 export function isWithinOperatingHours(canteen: Canteen, now: Date = new Date()): boolean {
+  // Current schedule configured by the Canteen Owner; undefined for legacy canteens
   const schedule = canteen.operatingSchedule;
   if (!schedule) return true;
 
+  // Campus timezone (defaults to IST) used so opening/closing checks are independent of browser locale
   const tz = schedule.timezone || "Asia/Kolkata";
+  // Formatters extract the short weekday ("Mon".."Sun") and 24-hour "HH:mm" in campus timezone
   const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz });
   const timeFormatter = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
@@ -333,10 +338,12 @@ export function isWithinOperatingHours(canteen: Canteen, now: Date = new Date())
   return currentHHMM >= openTime && currentHHMM <= closeTime;
 }
 
+/** Computes student visibility and ordering eligibility by combining Campus Admin approval, manual closure, and operating hours. */
 export function getCanteenOrderingStatus(
   canteen: Canteen,
   now: Date = new Date()
 ): { visibleToStudents: boolean; canOrder: boolean; reason?: string } {
+  // Campus Admin restriction takes highest priority: hide from students and block orders
   if (!isCanteenAdminApproved(canteen)) {
     return {
       visibleToStudents: false,
@@ -345,6 +352,7 @@ export function getCanteenOrderingStatus(
     };
   }
 
+  // Owner manual temporary closure overrides scheduled operating hours until reopened
   if (canteen.isTemporarilyClosed || canteen.status === "Closed") {
     return {
       visibleToStudents: true,
@@ -355,6 +363,7 @@ export function getCanteenOrderingStatus(
     };
   }
 
+  // Outside configured operating hours or on a weekly holiday: visible but ordering disabled
   if (!isWithinOperatingHours(canteen, now)) {
     return {
       visibleToStudents: true,

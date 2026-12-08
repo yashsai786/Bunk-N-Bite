@@ -1,3 +1,6 @@
+/**
+ * Modal prompting newly invited students to complete their display name and optional password.
+ */
 import React, { useState } from "react";
 import { User, Hash, Lock, CheckCircle2, Loader2, ArrowRight } from "lucide-react";
 import { toast } from "sonner";

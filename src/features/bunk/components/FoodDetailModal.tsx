@@ -1,3 +1,7 @@
+/**
+ * Modal displaying full menu item details, quantity selector, and
+ * Jain/Regular preparation preference before adding to the tray/cart.
+ */
 import React, { useState } from "react";
 import { Clock, Minus, Plus, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";

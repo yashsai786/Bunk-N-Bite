@@ -1,3 +1,7 @@
+/**
+ * Slide-over Cart / Guest Tray drawer displaying cart items, quantities,
+ * subtotal/tax/total, and proceeding to Checkout.
+ */
 import React from "react";
 import { ArrowRight, Minus, Plus, Receipt, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

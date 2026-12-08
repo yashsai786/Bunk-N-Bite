@@ -1,3 +1,8 @@
+/**
+ * University / Campus Admin dashboard.
+ * Manages campus-scoped canteen approvals/holds/rejections, student
+ * memberships and invitations, and reflects platform-level campus restrictions.
+ */
 import React, { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -106,6 +111,7 @@ function CanteenOperationalToggle({
   );
 }
 
+/** University / Campus Admin dashboard for canteens, students, and orders. */
 export function UniversityView() {
   const {
     activeTab,

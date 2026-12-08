@@ -1,9 +1,19 @@
+/**
+ * Canteen-specific dynamic food category service backed by Firebase RTDB.
+ * Stores categories under `canteenCategories/{canteenId}/{categoryId}` so each
+ * canteen manages its own independent category list.
+ */
 import { ref, set, update, remove, onValue, type Unsubscribe } from "firebase/database";
 import { db } from "@/lib/firebase";
 import type { CanteenCategory, FoodItem } from "@/features/bunk/types";
 
 export const DEFAULT_CATEGORIES = ["Breakfast", "Snacks", "Meals", "Drinks", "Desserts"] as const;
 
+/**
+ * Subscribes to real-time category updates for a single canteen.
+ * @param canteenId Canonical canteen ID (skips subscription for empty or "ALL").
+ * @returns Unsubscribe function for cleanup on unmount or canteen switch.
+ */
 export function subscribeToCanteenCategories(
   canteenId: string,
   onData: (categories: CanteenCategory[]) => void,
@@ -33,16 +43,23 @@ export function subscribeToCanteenCategories(
   );
 }
 
+/**
+ * Creates a new category for a canteen after validating non-empty and
+ * case-insensitive uniqueness within that canteen.
+ * @throws Error if name is empty/whitespace or already exists in the canteen.
+ */
 export async function addCanteenCategoryInDb(
   canteenId: string,
   rawName: string,
   existingCategories: CanteenCategory[]
 ): Promise<string> {
+  // Trim leading/trailing spaces so " Snacks " and "Snacks" are treated identically
   const name = rawName.trim();
   if (!name) {
     throw new Error("Category name cannot be empty.");
   }
 
+  // Case-insensitive duplicate check scoped to this canteen only
   const duplicate = existingCategories.some(
     (c) => c.name.trim().toLowerCase() === name.toLowerCase()
   );
@@ -50,6 +67,7 @@ export async function addCanteenCategoryInDb(
     throw new Error(`Category "${name}" already exists for this canteen.`);
   }
 
+  // Stable unique ID used as the Firebase key under canteenCategories/{canteenId}/{id}
   const id = `cat-${Date.now()}`;
   const newCategory: CanteenCategory = {
     id,
@@ -62,6 +80,10 @@ export async function addCanteenCategoryInDb(
   return id;
 }
 
+/**
+ * Deletes an unused category from `canteenCategories/{canteenId}/{categoryId}`.
+ * Prevents deletion if any menu item in that canteen still references the category.
+ */
 export async function deleteCanteenCategoryInDb(
   canteenId: string,
   categoryId: string,
@@ -80,6 +102,10 @@ export async function deleteCanteenCategoryInDb(
   await remove(ref(db, `canteenCategories/${canteenId}/${categoryId}`));
 }
 
+/**
+ * Renames a category in place (preserving its ID) and updates all matching
+ * menu items in that canteen so existing associations are preserved.
+ */
 export async function renameCanteenCategoryInDb(
   canteenId: string,
   categoryId: string,

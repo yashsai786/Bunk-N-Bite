@@ -1,3 +1,6 @@
+/**
+ * Helper and badge component mapping food names/categories to representative emojis.
+ */
 import React from "react";
 import { cn } from "@/lib/utils";
 

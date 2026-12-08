@@ -1,3 +1,7 @@
+/**
+ * Order tracking timeline component for Students and Visitors.
+ * Displays Pickup Token Number (hiding internal Order IDs) and live status steps.
+ */
 import React from "react";
 import { Check, Clock, Copy, PackageCheck, Store, Utensils } from "lucide-react";
 import { toast } from "sonner";
