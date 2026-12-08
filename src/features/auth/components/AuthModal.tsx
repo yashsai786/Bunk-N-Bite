@@ -10,6 +10,8 @@ import {
   Shield,
   Store,
   UtensilsCrossed,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   // Sign In state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   // Campus Request state
   const [univName, setUnivName] = useState("");
@@ -515,13 +518,21 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   <Lock className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
                   <Input
                     id="auth-pass"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="rounded-xl pl-9 text-xs h-9"
+                    className="rounded-xl pl-9 pr-9 text-xs h-9"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
                 </div>
               </div>
 
